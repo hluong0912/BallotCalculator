@@ -17,168 +17,181 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Zilla+Slab:wght@600;700&display=swap">
 <style>
-/* Layout: one column "paper form" sheet; numbered lines 1-4 stack, line 5 total band in blue at the foot. */
+/* Layout: one column "paper form" sheet per screen (Count, Records, Report) with a fixed three-button bar at the bottom. */
 :root {
-  --paper: #fbfbf8;
-  --ground: #e9ecf1;
-  --ink: #1b1f27;
-  --muted: #4a5262;
-  --rule: #c9ced8;
-  --blue: #0b4fc4;
-  --blue-soft: #e6eefc;
-  --warn: #8a4b00;
-  --warn-soft: #fff3df;
-  --focus: #f2b300;
+  --paper: #fbfbf8; --ground: #e9ecf1; --ink: #1b1f27; --muted: #4a5262; --rule: #c9ced8;
+  --blue: #0b4fc4; --blue-soft: #e6eefc; --on-blue: #ffffff;
+  --warn: #8a4b00; --warn-soft: #fff3df; --good: #1d6b3a; --good-soft: #e3f4e8; --focus: #f2b300;
+  --scrim: rgba(10, 14, 22, 0.55);
   --font-body: "Atkinson Hyperlegible", "Verdana", "Segoe UI", system-ui, sans-serif;
   --font-head: "Zilla Slab", "Rockwell", Georgia, serif;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --paper: #1a1e26; --ground: #10131a; --ink: #f1f3f7; --muted: #b9c0cd; --rule: #3a4252;
-  --blue: #7fb0ff; --blue-soft: #16233d; --warn: #ffc56b; --warn-soft: #33270f; --focus: #ffd34d;
+  --blue: #7fb0ff; --blue-soft: #16233d; --on-blue: #0b1220;
+  --warn: #ffc56b; --warn-soft: #33270f; --good: #7fd69c; --good-soft: #12301d; --focus: #ffd34d;
+  --scrim: rgba(0, 0, 0, 0.7);
   color-scheme: dark; } }
 :root[data-theme="dark"] {
   --paper: #1a1e26; --ground: #10131a; --ink: #f1f3f7; --muted: #b9c0cd; --rule: #3a4252;
-  --blue: #7fb0ff; --blue-soft: #16233d; --warn: #ffc56b; --warn-soft: #33270f; --focus: #ffd34d;
+  --blue: #7fb0ff; --blue-soft: #16233d; --on-blue: #0b1220;
+  --warn: #ffc56b; --warn-soft: #33270f; --good: #7fd69c; --good-soft: #12301d; --focus: #ffd34d;
+  --scrim: rgba(0, 0, 0, 0.7);
   color-scheme: dark; }
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; }
 body {
-  margin: 0;
-  background: var(--ground);
-  color: var(--ink);
-  font-family: var(--font-body);
-  font-size: 1.25rem;
-  line-height: 1.5;
-  padding-block: 24px 48px;
+  margin: 0; background: var(--ground); color: var(--ink);
+  font-family: var(--font-body); font-size: 1.25rem; line-height: 1.5;
+  padding-block: 20px calc(120px + env(safe-area-inset-bottom, 0px));
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
 }
+p { margin: 0; }
+.muted { color: var(--muted); }
 .sheet {
-  max-width: 44rem;
-  margin: 0 auto;
-  background: var(--paper);
-  border: 1px solid var(--rule);
-  border-radius: 6px;
-  padding: clamp(20px, 4vw, 40px);
-  display: grid;
-  gap: 28px;
+  max-width: 44rem; margin: 0 auto; background: var(--paper);
+  border: 1px solid var(--rule); border-radius: 6px;
+  padding: clamp(20px, 4vw, 40px); display: grid; gap: 26px;
 }
-header { display: grid; gap: 6px; border-bottom: 3px double var(--rule); padding-bottom: 18px; }
+.sheet > *, .meta > div { min-width: 0; }
+.top { display: grid; gap: 8px; border-bottom: 3px double var(--rule); padding-bottom: 18px; }
 .eyebrow { font-size: 0.95rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 700; margin: 0; }
 h1 { font-family: var(--font-head); font-size: clamp(1.8rem, 5vw, 2.4rem); line-height: 1.15; margin: 0; text-wrap: balance; }
-.intro { margin: 0; color: var(--muted); max-width: 36rem; }
+h2 { font-family: var(--font-head); font-size: 1.5rem; margin: 0; }
+.banner { max-width: 44rem; margin: 0 auto 14px; padding: 12px 16px; border-radius: 8px; border: 2px solid var(--warn); background: var(--warn-soft); color: var(--warn); font-weight: 700; font-size: 1.05rem; }
 
+/* Status chips: icon + word, never color alone */
+.chip { display: inline-flex; align-items: center; gap: 8px; width: fit-content; font-weight: 700; font-size: 1rem; padding: 4px 14px; border-radius: 999px; border: 2px solid; }
+.chip.draft { color: var(--warn); background: var(--warn-soft); border-color: var(--warn); border-style: dashed; }
+.chip.official { color: var(--on-blue); background: var(--blue); border-color: var(--blue); }
+.chip svg { width: 18px; height: 18px; flex: none; }
+
+/* Date + branch */
+.meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); gap: 18px; }
+.meta label { display: block; font-weight: 700; font-size: 1.2rem; margin-bottom: 6px; }
+input[type="date"], select, .modal input {
+  font: inherit; font-size: 1.3rem; width: 100%; min-height: 60px; padding: 8px 14px;
+  color: var(--ink); background-color: var(--paper); border: 3px solid var(--muted); border-radius: 8px;
+}
+select {
+  padding-right: 44px; appearance: none; -webkit-appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: calc(100% - 22px) 50%, calc(100% - 14px) 50%; background-size: 8px 8px; background-repeat: no-repeat;
+}
+input:disabled, select:disabled { border-style: dotted; background-color: var(--ground); color: var(--ink); opacity: 1; -webkit-text-fill-color: var(--ink); }
+
+/* Lines 1-4 */
 form { display: grid; gap: 22px; margin: 0; }
-.line {
-  display: grid;
-  grid-template-columns: 3rem 1fr;
-  gap: 4px 16px;
-  align-items: start;
-  padding-bottom: 22px;
-  border-bottom: 1px solid var(--rule);
-}
-.num {
-  grid-row: span 3;
-  width: 3rem; height: 3rem;
-  border-radius: 50%;
-  background: var(--ink); color: var(--paper);
-  display: grid; place-items: center;
-  font-weight: 700; font-size: 1.4rem;
-  margin-top: 2px;
-}
+.line { display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: 4px 16px; align-items: start; padding-bottom: 22px; border-bottom: 1px solid var(--rule); }
+.num { grid-row: span 3; width: 3rem; height: 3rem; border-radius: 50%; background: var(--ink); color: var(--paper); display: grid; place-items: center; font-weight: 700; font-size: 1.4rem; margin-top: 2px; }
 .line label { font-weight: 700; font-size: 1.35rem; line-height: 1.3; }
 .help { color: var(--muted); font-size: 1.1rem; margin: 0; }
 .help ul { margin: 4px 0 0; padding-left: 1.2em; }
 .field { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
-.field input { flex: 1 1 8rem; min-width: 0; }
+.plus { font-size: 1.6rem; font-weight: 700; color: var(--muted); width: 1.2rem; text-align: center; flex: none; }
+.field input {
+  flex: 1 1 8rem; width: 100%; min-width: 0; max-width: 14rem;
+  font: inherit; font-size: 1.9rem; font-weight: 700; font-variant-numeric: tabular-nums;
+  min-height: 64px; padding: 8px 16px; text-align: right;
+  color: var(--ink); background: var(--paper); border: 3px solid var(--muted); border-radius: 8px;
+}
+input[aria-invalid="true"] { border-color: var(--warn); }
+.msg, .field-error { margin: 8px 0 0; padding: 10px 14px; border-radius: 6px; background: var(--warn-soft); color: var(--warn); font-size: 1.1rem; font-weight: 700; }
+.line .msg { grid-column: 2; }
+
+.total { display: grid; grid-template-columns: 3rem 1fr; gap: 4px 16px; align-items: center; background: var(--blue-soft); border: 3px solid var(--blue); border-radius: 10px; padding: 20px; }
+.total .num { background: var(--blue); color: var(--on-blue); grid-row: span 2; }
+.total-label { font-weight: 700; font-size: 1.35rem; color: var(--blue); line-height: 1.3; }
+.total-value { grid-column: 2; font-size: clamp(2.8rem, 10vw, 4rem); font-weight: 700; color: var(--blue); font-variant-numeric: tabular-nums; line-height: 1.1; overflow-wrap: anywhere; }
+.total-note { grid-column: 1 / -1; margin: 6px 0 0; font-size: 1.1rem; color: var(--ink); }
+
+/* Buttons */
+button {
+  font: inherit; font-size: 1.25rem; font-weight: 700; min-height: 60px; padding: 10px 24px;
+  border-radius: 8px; cursor: pointer; border: 3px solid var(--ink); background: var(--paper); color: var(--ink);
+}
+button:hover { background: var(--ground); }
+input:focus-visible, select:focus-visible, button:focus-visible { outline: 4px solid var(--focus); outline-offset: 2px; }
+button.primary { background: var(--blue); border-color: var(--blue); color: var(--on-blue); font-size: 1.35rem; min-height: 72px; }
+button.primary:hover { background: var(--blue); filter: brightness(1.1); }
 button.next { flex: none; min-height: 64px; padding: 8px 18px; background: var(--ink); color: var(--paper); border-color: var(--ink); white-space: nowrap; }
 button.next:hover { background: var(--muted); border-color: var(--muted); }
+button.small { min-height: 52px; font-size: 1.1rem; padding: 6px 18px; }
+button.link { border-color: transparent; background: transparent; text-decoration: underline; color: var(--muted); min-height: 48px; padding: 6px 8px; font-size: 1.1rem; }
+.row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+
+.savebar { display: grid; gap: 14px; }
+.autosave { display: flex; gap: 10px; align-items: flex-start; color: var(--muted); font-size: 1.1rem; }
+.autosave svg { width: 22px; height: 22px; flex: none; margin-top: 3px; }
+.panel { border-radius: 10px; padding: 18px; display: grid; gap: 14px; border: 3px solid; }
+.panel.confirm { border-color: var(--blue); background: var(--blue-soft); }
+.panel.done { border-color: var(--good); background: var(--good-soft); }
+.panel h3 { margin: 0; font-size: 1.35rem; }
+.footnote { font-size: 1.05rem; color: var(--muted); border-top: 1px solid var(--rule); padding-top: 16px; }
+
+/* Records */
+.group { display: grid; gap: 12px; }
+.group-head { display: flex; justify-content: space-between; align-items: baseline; gap: 4px 12px; flex-wrap: wrap; }
+.card { display: grid; grid-template-columns: 1fr auto; gap: 6px 14px; align-items: center; padding: 14px 16px; border: 2px solid var(--rule); border-radius: 10px; background: var(--paper); }
+.card.is-draft { border-style: dashed; border-color: var(--warn); }
+.card .when { font-weight: 700; font-size: 1.2rem; }
+.card .where { color: var(--muted); font-size: 1.05rem; min-width: 0; overflow-wrap: anywhere; }
+.card .sum { grid-row: 1 / span 2; grid-column: 2; text-align: right; }
+.card .sum b { display: block; font-size: 1.6rem; font-variant-numeric: tabular-nums; color: var(--blue); }
+.card .sum span { font-size: 0.95rem; color: var(--muted); }
+.card .actions { grid-column: 1 / -1; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 6px; }
+.empty { padding: 16px; border: 2px dashed var(--rule); border-radius: 10px; color: var(--muted); }
+
+/* Report */
+.filters { display: flex; flex-wrap: wrap; gap: 10px; }
+.filters button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 12px; }
+.tile { padding: 14px 16px; border: 2px solid var(--rule); border-radius: 10px; display: grid; gap: 2px; }
+.tile b { font-size: 2.2rem; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.tile.blue b { color: var(--blue); }
+.tile span { color: var(--muted); font-size: 1.05rem; }
+.table-wrap { overflow-x: auto; border: 2px solid var(--rule); border-radius: 10px; }
+table { border-collapse: collapse; width: 100%; min-width: 38rem; font-size: 1.05rem; }
+th, td { padding: 10px 12px; text-align: right; border-bottom: 1px solid var(--rule); font-variant-numeric: tabular-nums; white-space: nowrap; }
+th:nth-child(-n+2), td:nth-child(-n+2) { text-align: left; }
+thead th { background: var(--ground); font-size: 0.95rem; }
+td.t { font-weight: 700; color: var(--blue); }
+tfoot td { font-weight: 700; border-bottom: none; border-top: 3px double var(--rule); }
+
+/* Branch popup */
+.overlay {
+  position: fixed; inset: 0; z-index: 20; background: var(--scrim); display: grid; place-items: center;
+  padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+}
+.modal { width: 100%; max-width: 30rem; background: var(--paper); color: var(--ink); border: 3px solid var(--ink); border-radius: 12px; padding: 22px; display: grid; gap: 14px; }
+.modal label { font-weight: 700; font-size: 1.2rem; display: block; margin-bottom: 6px; }
+.modal .row button { flex: 1 1 10rem; }
+.modal .exists { padding: 12px 14px; border-radius: 8px; border: 2px solid var(--warn); background: var(--warn-soft); color: var(--warn); font-weight: 700; overflow-wrap: anywhere; }
+.stack { display: grid; gap: 14px; }
+
+/* Bottom bar */
+nav.tabs {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; background: var(--paper); border-top: 2px solid var(--rule);
+  padding: 8px max(12px, env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px));
+}
+nav.tabs .in { max-width: 44rem; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+nav.tabs button { min-height: 72px; display: grid; justify-items: center; gap: 2px; padding: 6px; font-size: 1.05rem; border: 3px solid transparent; background: transparent; color: var(--muted); }
+nav.tabs button svg { width: 30px; height: 30px; }
+nav.tabs button[aria-current="page"] { color: var(--ink); border-color: var(--ink); background: var(--ground); }
+
 @media (max-width: 560px) {
-  /* Phones: number box on its own row, full-width Next button underneath. */
+  body { font-size: 1.15rem; }
+  .line, .total { grid-template-columns: 2.4rem minmax(0, 1fr); gap: 4px 12px; }
+  .num { width: 2.4rem; height: 2.4rem; font-size: 1.15rem; }
+  .line .msg { grid-column: 1 / -1; }
+  .total { padding: 16px; }
   .field { flex-wrap: wrap; }
   .field input { flex: 1 1 calc(100% - 1.2rem - 10px); max-width: none; }
   button.next { flex: 1 1 100%; margin-left: calc(1.2rem + 10px); }
-}
-.plus { font-size: 1.6rem; font-weight: 700; color: var(--muted); width: 1.2rem; text-align: center; }
-input[type="text"] {
-  font: inherit;
-  font-size: 1.9rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  width: 100%;
-  max-width: 14rem;
-  min-height: 64px;
-  padding: 8px 16px;
-  text-align: right;
-  color: var(--ink);
-  background: var(--paper);
-  border: 3px solid var(--muted);
-  border-radius: 8px;
-}
-input[type="text"]:focus { outline: 4px solid var(--focus); outline-offset: 2px; border-color: var(--ink); }
-input[aria-invalid="true"] { border-color: var(--warn); }
-.msg {
-  grid-column: 2;
-  margin: 8px 0 0;
-  padding: 10px 14px;
-  border-radius: 6px;
-  background: var(--warn-soft);
-  color: var(--warn);
-  font-size: 1.1rem;
-  font-weight: 700;
-}
-
-.total {
-  display: grid;
-  grid-template-columns: 3rem 1fr;
-  gap: 4px 16px;
-  align-items: center;
-  background: var(--blue-soft);
-  border: 3px solid var(--blue);
-  border-radius: 10px;
-  padding: 20px;
-}
-.total .num { background: var(--blue); color: var(--paper); grid-row: span 2; }
-.total-label { font-weight: 700; font-size: 1.35rem; color: var(--blue); line-height: 1.3; }
-.total-value {
-  grid-column: 2;
-  font-size: clamp(2.8rem, 10vw, 4rem);
-  font-weight: 700;
-  color: var(--blue);
-  font-variant-numeric: tabular-nums;
-  line-height: 1.1;
-  overflow-wrap: anywhere;
-}
-.total-note { grid-column: 1 / -1; margin: 6px 0 0; font-size: 1.1rem; color: var(--ink); }
-
-.actions { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
-button {
-  font: inherit;
-  font-size: 1.25rem;
-  font-weight: 700;
-  min-height: 60px;
-  padding: 10px 26px;
-  border-radius: 8px;
-  cursor: pointer;
-  border: 3px solid var(--ink);
-  background: var(--paper);
-  color: var(--ink);
-}
-button:hover { background: var(--ground); }
-button:focus-visible { outline: 4px solid var(--focus); outline-offset: 2px; }
-.status { font-size: 1.1rem; color: var(--muted); display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
-.status button { min-height: 48px; padding: 6px 18px; font-size: 1.1rem; }
-
-.footnote { margin: 0; font-size: 1.05rem; color: var(--muted); border-top: 1px solid var(--rule); padding-top: 16px; }
-
-@media (max-width: 420px) {
-  body { font-size: 1.15rem; }
-  .line, .total { grid-template-columns: 2.4rem 1fr; gap: 4px 12px; }
-  .num { width: 2.4rem; height: 2.4rem; font-size: 1.15rem; }
-  .msg { grid-column: 1 / -1; }
-  .total { padding: 16px; }
+  .savebar button.primary, .panel button.primary { width: 100%; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .total-value.bump { animation: bump 0.25s ease-out; }
@@ -187,12 +200,27 @@ button:focus-visible { outline: 4px solid var(--focus); outline-offset: 2px; }
 </style>
 </head>
 <body>
-<main class="sheet">
-  <header>
+<p class="banner" id="store-warning" hidden>This browser isn't letting the app save records (this can happen in a private window). You can still add up numbers, but they will be lost when the page closes.</p>
+
+<!-- ============ COUNT ============ -->
+<main class="sheet" id="screen-count">
+  <div class="top">
     <p class="eyebrow">Early voting at branch location</p>
     <h1>Register of Official Ballots</h1>
-    <p class="intro">Type a whole number in boxes 1 to 4, then tap <strong>Next</strong> to move to the next box. The total in box 5 adds itself up as you type.</p>
-  </header>
+    <span class="chip draft" id="status-chip"></span>
+  </div>
+
+  <div class="meta">
+    <div>
+      <label for="f-date">Date</label>
+      <input type="date" id="f-date">
+    </div>
+    <div>
+      <label for="f-branch">Branch location</label>
+      <select id="f-branch"></select>
+      <p class="field-error" id="branch-error" hidden>Please choose a branch location before saving.</p>
+    </div>
+  </div>
 
   <form id="ballot-form" novalidate autocomplete="off">
     <div class="line">
@@ -200,7 +228,7 @@ button:focus-visible { outline: 4px solid var(--focus); outline-offset: 2px; }
       <label for="in-person">Number of ballots voted in person</label>
       <p class="help" id="in-person-help">The number of voters on the ePollBook.</p>
       <div class="field"><span class="plus" aria-hidden="true"></span>
-        <input type="text" id="in-person" inputmode="numeric" enterkeyhint="next" pattern="[0-9]*" aria-describedby="in-person-help in-person-msg" placeholder="0">
+        <input type="text" id="in-person" inputmode="numeric" pattern="[0-9]*" enterkeyhint="next" aria-describedby="in-person-help in-person-msg" placeholder="0">
         <button type="button" class="next" data-next="1" aria-label="Go to box 2">Next <span aria-hidden="true">&#8595;</span></button>
       </div>
       <p class="msg" id="in-person-msg" role="status" hidden></p>
@@ -217,7 +245,7 @@ button:focus-visible { outline: 4px solid var(--focus); outline-offset: 2px; }
         </ul>
       </div>
       <div class="field"><span class="plus" aria-hidden="true">+</span>
-        <input type="text" id="spoiled" inputmode="numeric" enterkeyhint="next" pattern="[0-9]*" aria-describedby="spoiled-help spoiled-msg" placeholder="0">
+        <input type="text" id="spoiled" inputmode="numeric" pattern="[0-9]*" enterkeyhint="next" aria-describedby="spoiled-help spoiled-msg" placeholder="0">
         <button type="button" class="next" data-next="2" aria-label="Go to box 3">Next <span aria-hidden="true">&#8595;</span></button>
       </div>
       <p class="msg" id="spoiled-msg" role="status" hidden></p>
@@ -228,7 +256,7 @@ button:focus-visible { outline: 4px solid var(--focus); outline-offset: 2px; }
       <label for="provisional">Number of provisional ballots voted</label>
       <p class="help" id="provisional-help">The number of voters on the <em>List of Provisional Voters</em>.</p>
       <div class="field"><span class="plus" aria-hidden="true">+</span>
-        <input type="text" id="provisional" inputmode="numeric" enterkeyhint="next" pattern="[0-9]*" aria-describedby="provisional-help provisional-msg" placeholder="0">
+        <input type="text" id="provisional" inputmode="numeric" pattern="[0-9]*" enterkeyhint="next" aria-describedby="provisional-help provisional-msg" placeholder="0">
         <button type="button" class="next" data-next="3" aria-label="Go to box 4">Next <span aria-hidden="true">&#8595;</span></button>
       </div>
       <p class="msg" id="provisional-msg" role="status" hidden></p>
@@ -239,57 +267,271 @@ button:focus-visible { outline: 4px solid var(--focus); outline-offset: 2px; }
       <label for="unused">Number of unused ballot paper</label>
       <p class="help" id="unused-help">Unsigned and unstamped.</p>
       <div class="field"><span class="plus" aria-hidden="true">+</span>
-        <input type="text" id="unused" inputmode="numeric" enterkeyhint="done" pattern="[0-9]*" aria-describedby="unused-help unused-msg" placeholder="0">
+        <input type="text" id="unused" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" aria-describedby="unused-help unused-msg" placeholder="0">
         <button type="button" class="next" data-next="4" aria-label="Go to the total">See total <span aria-hidden="true">&#8595;</span></button>
       </div>
       <p class="msg" id="unused-msg" role="status" hidden></p>
     </div>
   </form>
 
-  <section class="total" aria-labelledby="total-label">
+  <section class="total" id="total-box" aria-labelledby="total-label">
     <span class="num" aria-hidden="true">5</span>
     <span class="total-label" id="total-label">Equals total number of ballot paper</span>
-    <output class="total-value" id="total" for="in-person spoiled provisional unused" aria-live="polite">0</output>
+    <output class="total-value" id="total" aria-live="polite">0</output>
     <p class="total-note">This number should equal the total number of ballot paper received at the Vote Center.</p>
   </section>
 
-  <div class="actions">
-    <button type="button" id="clear">Clear all boxes</button>
-    <div class="status" id="undo-row" hidden>
-      <span>Boxes cleared.</span>
-      <button type="button" id="undo">Undo</button>
+  <div class="savebar" id="savebar">
+    <p class="autosave" id="autosave"></p>
+    <p class="field-error" id="numbers-error" hidden>Please type the numbers in boxes 1 to 4 before saving.</p>
+    <button type="button" class="primary" id="btn-save">Save as official</button>
+    <div class="row"><button type="button" class="small" id="btn-new">Start a new count</button></div>
+  </div>
+
+  <div class="panel confirm" id="confirm" hidden>
+    <h3>Make this count official?</h3>
+    <p id="confirm-text"></p>
+    <p class="field-error" id="confirm-dup" hidden></p>
+    <div class="row">
+      <button type="button" class="primary" id="btn-yes">Yes, make it official</button>
+      <button type="button" id="btn-back">Go back and check</button>
     </div>
+  </div>
+
+  <div class="panel done" id="done" hidden>
+    <h3 id="done-title"></h3>
+    <p>This count is locked and is included in the report.</p>
+    <div class="row"><button type="button" class="primary" id="btn-next-count">Start a new count</button></div>
   </div>
 
   <p class="footnote"><strong>Note:</strong> printed damaged ballots are included in the ePollBook number. They do not have their own line above.</p>
 </main>
 
+<!-- ============ RECORDS ============ -->
+<main class="sheet" id="screen-records" hidden>
+  <div class="top">
+    <p class="eyebrow">Saved on this device</p>
+    <h1>My Records</h1>
+  </div>
+  <section class="group">
+    <div class="group-head"><h2>Drafts</h2><span class="muted">Not official. Not in the report.</span></div>
+    <div id="list-drafts" class="group"></div>
+  </section>
+  <section class="group">
+    <div class="group-head"><h2>Official records</h2><span class="muted">Locked. Counted in the report.</span></div>
+    <div id="list-official" class="group"></div>
+  </section>
+</main>
+
+<!-- ============ REPORT ============ -->
+<main class="sheet" id="screen-report" hidden>
+  <div class="top">
+    <p class="eyebrow">Official records only</p>
+    <h1>Ballot Report</h1>
+  </div>
+  <div class="filters" role="group" aria-label="Show records from">
+    <button type="button" class="small" data-range="today" aria-pressed="false">Today</button>
+    <button type="button" class="small" data-range="week" aria-pressed="false">Last 7 days</button>
+    <button type="button" class="small" data-range="all" aria-pressed="true">All dates</button>
+  </div>
+  <div class="tiles">
+    <div class="tile"><b id="r-count">0</b><span id="r-count-label">official records</span></div>
+    <div class="tile blue"><b id="r-total">0</b><span>total ballot paper</span></div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Date</th><th>Branch</th><th>1 In person</th><th>2 Spoiled</th><th>3 Provisional</th><th>4 Unused</th><th>5 Total</th></tr></thead>
+      <tbody id="r-body"></tbody>
+      <tfoot><tr id="r-foot"></tr></tfoot>
+    </table>
+  </div>
+  <p class="footnote" id="r-note"></p>
+</main>
+
+<!-- ============ NEW BRANCH POPUP ============ -->
+<div class="overlay" id="branch-modal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="bm-title">
+    <h2 id="bm-title">Create a new branch</h2>
+    <div class="stack" id="bm-type">
+      <div>
+        <label for="bm-name">Branch name</label>
+        <input type="text" id="bm-name" autocomplete="off" maxlength="80">
+        <p class="field-error" id="bm-empty" hidden>Please type a branch name.</p>
+      </div>
+      <div class="row">
+        <button type="button" class="primary" id="bm-add">Add branch</button>
+        <button type="button" id="bm-cancel">Cancel</button>
+      </div>
+    </div>
+    <div class="stack" id="bm-dup" hidden>
+      <p class="exists" role="alert"><span id="bm-dup-name"></span> already exists.</p>
+      <p>Tap <strong>Close</strong> to use the one that's already on the list, or <strong>Rename</strong> to type a different name.</p>
+      <div class="row">
+        <button type="button" class="primary" id="bm-close">Close</button>
+        <button type="button" id="bm-rename">Rename</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<nav class="tabs" aria-label="Screens">
+  <div class="in">
+    <button type="button" data-go="count" aria-current="page">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>
+      Count</button>
+    <button type="button" data-go="records" aria-current="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      Records</button>
+    <button type="button" data-go="report" aria-current="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>
+      Report</button>
+  </div>
+</nav>
+
 <script>
 (function () {
-  var ids = ["in-person", "spoiled", "provisional", "unused"];
-  var inputs = ids.map(function (id) { return document.getElementById(id); });
-  var totalEl = document.getElementById("total");
-  var totalBox = document.querySelector(".total");
-  var undoRow = document.getElementById("undo-row");
-  var saved = null;
+  "use strict";
+
+  // ---------- On-device storage (IndexedDB, with an in-memory fallback) ----------
+  var DB = (function () {
+    var opening = null, useMemory = false;
+    var mem = { records: [], branches: [], seq: 1 };
+    var KEYS = { records: "id", branches: "key" };
+    function open() {
+      if (!opening) {
+        opening = new Promise(function (resolve, reject) {
+          try {
+            var req = indexedDB.open("ballot-register", 1);
+            req.onupgradeneeded = function () {
+              var db = req.result;
+              db.createObjectStore("records", { keyPath: "id", autoIncrement: true });
+              db.createObjectStore("branches", { keyPath: "key" });
+            };
+            req.onsuccess = function () { resolve(req.result); };
+            req.onerror = function () { reject(req.error); };
+          } catch (e) { reject(e); }
+        });
+      }
+      return opening;
+    }
+    function idb(store, mode, op, arg) {
+      return open().then(function (db) {
+        return new Promise(function (resolve, reject) {
+          var tx = db.transaction(store, mode);
+          var req = arg === undefined ? tx.objectStore(store)[op]() : tx.objectStore(store)[op](arg);
+          tx.oncomplete = function () { resolve(req.result); };
+          tx.onerror = tx.onabort = function () { reject(tx.error); };
+        });
+      });
+    }
+    function copy(o) { return JSON.parse(JSON.stringify(o)); }
+    function memory(store, op, arg) {
+      var key = KEYS[store];
+      if (op === "getAll") return Promise.resolve(mem[store].map(copy));
+      if (op === "put") {
+        var o = copy(arg);
+        if (store === "records" && o.id == null) o.id = mem.seq++;
+        mem[store] = mem[store].filter(function (x) { return x[key] !== o[key]; }).concat([o]);
+        return Promise.resolve(o[key]);
+      }
+      mem[store] = mem[store].filter(function (x) { return x[key] !== arg; });
+      return Promise.resolve();
+    }
+    function run(store, mode, op, arg) {
+      if (useMemory) return memory(store, op, arg);
+      return idb(store, mode, op, arg).catch(function (err) {
+        console.warn("Storage unavailable, keeping records in memory only", err);
+        useMemory = true;
+        document.getElementById("store-warning").hidden = false;
+        return memory(store, op, arg);
+      });
+    }
+    return {
+      all: function (store) { return run(store, "readonly", "getAll"); },
+      put: function (store, obj) {
+        var o = copy(obj);
+        if (store === "records" && o.id == null) delete o.id;
+        return run(store, "readwrite", "put", o);
+      },
+      del: function (store, key) { return run(store, "readwrite", "delete", key); }
+    };
+  })();
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+
+  // ---------- Helpers ----------
+  var $ = function (id) { return document.getElementById(id); };
+  var LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+  var PEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>';
+  var CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg>';
+  function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function norm(t) { return String(t).trim().replace(/\s+/g, " ").toLowerCase(); }
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function localISO(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+  function todayISO() { return localISO(new Date()); }
+  function daysAgoISO(n) { var d = new Date(); d.setDate(d.getDate() - n); return localISO(d); }
+  function sum(v) { return v.reduce(function (a, b) { return a + (b || 0); }, 0); }
+  function fmt(n) { return n.toLocaleString("en-US"); }
+  function niceDate(iso) {
+    if (!iso) return "No date";
+    return new Date(iso + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+  }
+  function niceTime(ms) {
+    if (!ms) return "";
+    var d = new Date(ms);
+    var t = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+    return localISO(d) === todayISO() ? t : d.toLocaleDateString("en-US", { month: "short", day: "numeric" }) + ", " + t;
+  }
+  function remember(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function recall(k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }
+
+  // ---------- State ----------
+  var branches = [];   // [{key, name}]
+  var current;         // record being shown on the Count screen
+  function blankRecord() {
+    var last = recall("lastBranch");
+    var keep = branches.some(function (b) { return b.name === last; }) ? last : "";
+    return { id: null, date: todayISO(), branch: keep, v: [null, null, null, null], status: "draft", updatedAt: 0, officialAt: 0 };
+  }
+  function hasNumbers(r) { return r.v.some(function (x) { return x !== null; }); }
+
+  // Saves are queued so a new draft only ever gets one id.
+  var queue = Promise.resolve(), saveTimer = null;
+  function persist(rec) {
+    queue = queue.then(function () {
+      return DB.put("records", rec).then(function (id) { rec.id = id; });
+    });
+    return queue;
+  }
+  function scheduleDraftSave() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(flushDraft, 400);
+  }
+  function flushDraft() {
+    clearTimeout(saveTimer); saveTimer = null;
+    if (current.status !== "draft") return queue;
+    if (!hasNumbers(current) && current.id == null) return queue;
+    current.updatedAt = Date.now();
+    paintAutosave();
+    return persist(current);
+  }
+
+  // ---------- Count screen ----------
+  var inputs = ["in-person", "spoiled", "provisional", "unused"].map($);
+  var totalEl = $("total");
   var MAX_DIGITS = 9;
 
   function showMsg(input, text) {
-    var msg = document.getElementById(input.id + "-msg");
+    var msg = $(input.id + "-msg");
+    clearTimeout(input._t);
     if (text) {
-      msg.textContent = text;
-      msg.hidden = false;
+      msg.textContent = text; msg.hidden = false;
       input.setAttribute("aria-invalid", "true");
-      clearTimeout(input._t);
       input._t = setTimeout(function () { showMsg(input, ""); }, 4000);
     } else {
-      msg.hidden = true;
-      input.removeAttribute("aria-invalid");
+      msg.hidden = true; input.removeAttribute("aria-invalid");
     }
   }
-
-  // Keep only digits. Commas and spaces are dropped quietly; any other character
-  // is refused and the box goes back to its last good number, with a gentle note.
+  // Keep only digits. Commas and spaces are dropped quietly; anything else is refused with a gentle note.
   function clean(input) {
     var raw = input.value;
     var digits = raw.replace(/[,\s]/g, "");
@@ -310,61 +552,267 @@ button:focus-visible { outline: 4px solid var(--focus); outline-offset: 2px; }
     }
     input._last = digits;
   }
-
-  function update() {
-    var sum = inputs.reduce(function (acc, el) { return acc + (parseInt(el.value, 10) || 0); }, 0);
-    var text = sum.toLocaleString("en-US");
+  function paintTotal() {
+    var text = fmt(sum(current.v));
     if (totalEl.textContent !== text) {
       totalEl.textContent = text;
       totalEl.classList.remove("bump"); void totalEl.offsetWidth; totalEl.classList.add("bump");
     }
   }
+  function paintAutosave() {
+    $("autosave").innerHTML = CHECK + (current.updatedAt
+      ? "<span>Draft kept on this device at " + esc(niceTime(current.updatedAt)) + ". It is <strong>not official</strong> until you tap Save.</span>"
+      : "<span>Your numbers are kept as a draft while you type. Tap <strong>Save as official</strong> when they are final.</span>");
+  }
+  function fillBranches() {
+    var sel = $("f-branch");
+    var sorted = branches.slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
+    var names = sorted.map(function (b) { return b.name; });
+    // An older record may name a branch that is no longer on the list: still show it.
+    if (current.branch && names.indexOf(current.branch) < 0) names.unshift(current.branch);
+    sel.innerHTML = '<option value="" disabled>Choose a branch…</option>' +
+      names.map(function (n) { return '<option value="' + esc(n) + '">' + esc(n) + "</option>"; }).join("") +
+      '<option value="__create__">+ Create new branch…</option>';
+    sel.value = current.branch || "";
+  }
+  function paintCount() {
+    var locked = current.status === "official";
+    $("f-date").value = current.date;
+    fillBranches();
+    inputs.forEach(function (el, i) {
+      el.value = el._last = current.v[i] === null ? "" : String(current.v[i]);
+      el.disabled = locked; showMsg(el, "");
+    });
+    $("f-date").disabled = locked; $("f-branch").disabled = locked;
+    Array.prototype.forEach.call(document.querySelectorAll("button.next"), function (b) { b.hidden = locked; });
+    var chip = $("status-chip");
+    chip.className = "chip " + (locked ? "official" : "draft");
+    chip.innerHTML = locked ? LOCK + "Official record #" + current.id : PEN + "Draft";
+    paintAutosave(); paintTotal();
+    $("branch-error").hidden = true; $("numbers-error").hidden = true;
+    $("savebar").hidden = locked; $("confirm").hidden = true; $("done").hidden = !locked;
+    if (locked) $("done-title").textContent = "Official record #" + current.id + ", saved " + niceTime(current.officialAt);
+  }
 
   inputs.forEach(function (input, i) {
-    input.addEventListener("input", function () { clean(input); update(); undoRow.hidden = true; });
+    input.addEventListener("input", function () {
+      clean(input);
+      current.v[i] = input.value === "" ? null : parseInt(input.value, 10);
+      $("numbers-error").hidden = true;
+      paintTotal(); scheduleDraftSave();
+    });
     input.addEventListener("keydown", function (e) {
       if (e.key === "Enter") { e.preventDefault(); goNext(i + 1); }
     });
   });
+  $("ballot-form").addEventListener("submit", function (e) { e.preventDefault(); });
+  $("f-date").addEventListener("change", function () { current.date = $("f-date").value || todayISO(); scheduleDraftSave(); });
 
-  // Move to the box after this one, or to the total after box 4.
+  function smooth() { return window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"; }
   function goNext(index) {
     if (inputs[index]) {
       inputs[index].focus();
       inputs[index].scrollIntoView({ block: "center", behavior: smooth() });
     } else {
-      document.activeElement && document.activeElement.blur();
-      totalBox.scrollIntoView({ block: "center", behavior: smooth() });
+      if (document.activeElement) document.activeElement.blur();
+      $("total-box").scrollIntoView({ block: "center", behavior: smooth() });
     }
   }
-  function smooth() {
-    return window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
-  }
-
   Array.prototype.forEach.call(document.querySelectorAll("button.next"), function (btn) {
-    // Keep the keyboard open on phones: don't let the tap take focus away from the box first.
-    btn.addEventListener("mousedown", function (e) { e.preventDefault(); });
+    btn.addEventListener("mousedown", function (e) { e.preventDefault(); }); // keep the phone keypad open
     btn.addEventListener("click", function () { goNext(parseInt(btn.getAttribute("data-next"), 10)); });
   });
 
-  document.getElementById("ballot-form").addEventListener("submit", function (e) { e.preventDefault(); });
+  // Save as official
+  $("btn-save").addEventListener("click", function () {
+    if (!current.branch) { $("branch-error").hidden = false; $("f-branch").focus(); return; }
+    if (!hasNumbers(current)) { $("numbers-error").hidden = false; inputs[0].focus(); return; }
+    var blanks = current.v.filter(function (x) { return x === null; }).length;
+    $("confirm-text").innerHTML = esc(niceDate(current.date)) + " at <strong>" + esc(current.branch) + "</strong>. Total ballot paper: <strong>" +
+      fmt(sum(current.v)) + "</strong>." + (blanks ? " Empty boxes will be saved as 0." : "") +
+      " Once it's official it goes into the report and can't be changed.";
+    $("confirm-dup").hidden = true;
+    DB.all("records").then(function (all) {
+      var twin = all.filter(function (r) { return r.status === "official" && r.date === current.date && norm(r.branch) === norm(current.branch); });
+      if (twin.length) {
+        $("confirm-dup").textContent = "Heads up: there is already an official record for this branch on this date (#" + twin.map(function (r) { return r.id; }).join(", #") + ").";
+        $("confirm-dup").hidden = false;
+      }
+    });
+    $("savebar").hidden = true; $("confirm").hidden = false; $("btn-yes").focus();
+  });
+  $("btn-back").addEventListener("click", function () { $("confirm").hidden = true; $("savebar").hidden = false; });
+  $("btn-yes").addEventListener("click", function () {
+    $("btn-yes").disabled = true;
+    clearTimeout(saveTimer);
+    current.v = current.v.map(function (x) { return x || 0; });
+    current.status = "official";
+    current.updatedAt = current.officialAt = Date.now();
+    persist(current).then(function () {
+      $("btn-yes").disabled = false;
+      paintCount();
+      $("done-title").textContent = "Saved as official record #" + current.id;
+      $("done").scrollIntoView({ block: "center", behavior: smooth() });
+    });
+  });
+  function newCount() {
+    flushDraft().then(function () { current = blankRecord(); paintCount(); window.scrollTo(0, 0); });
+  }
+  $("btn-new").addEventListener("click", newCount);
+  $("btn-next-count").addEventListener("click", newCount);
 
-  document.getElementById("clear").addEventListener("click", function () {
-    saved = inputs.map(function (el) { return el.value; });
-    inputs.forEach(function (el) { el.value = el._last = ""; showMsg(el, ""); });
-    update();
-    undoRow.hidden = false;
-    inputs[0].focus();
+  // ---------- Branch dropdown and popup ----------
+  var dupMatch = "";
+  function chooseBranch(name) {
+    current.branch = name; remember("lastBranch", name);
+    fillBranches(); $("branch-error").hidden = true; scheduleDraftSave();
+  }
+  $("f-branch").addEventListener("change", function () {
+    var sel = $("f-branch");
+    if (sel.value === "__create__") { sel.value = current.branch || ""; openBranchModal(); return; }
+    chooseBranch(sel.value);
+  });
+  function bmMode(dup) { $("bm-type").hidden = dup; $("bm-dup").hidden = !dup; }
+  function openBranchModal() {
+    $("bm-name").value = ""; $("bm-empty").hidden = true; bmMode(false);
+    $("branch-modal").hidden = false; $("bm-name").focus();
+  }
+  function closeBranchModal() { $("branch-modal").hidden = true; $("f-branch").focus(); }
+  $("bm-add").addEventListener("click", function () {
+    var name = $("bm-name").value.trim().replace(/\s+/g, " ");
+    if (!name) { $("bm-empty").hidden = false; $("bm-name").focus(); return; }
+    var found = branches.filter(function (b) { return b.key === norm(name); })[0];
+    if (found) {
+      dupMatch = found.name;
+      $("bm-dup-name").textContent = "“" + found.name + "”";
+      bmMode(true); $("bm-close").focus(); return;
+    }
+    var b = { key: norm(name), name: name };
+    branches.push(b);
+    DB.put("branches", b);
+    chooseBranch(name); closeBranchModal();
+  });
+  $("bm-name").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); $("bm-add").click(); } });
+  $("bm-name").addEventListener("input", function () { $("bm-empty").hidden = true; });
+  $("bm-cancel").addEventListener("click", closeBranchModal);
+  $("bm-close").addEventListener("click", function () { chooseBranch(dupMatch); closeBranchModal(); });
+  $("bm-rename").addEventListener("click", function () { bmMode(false); $("bm-name").focus(); $("bm-name").select(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("branch-modal").hidden) closeBranchModal(); });
+
+  // ---------- Records screen ----------
+  function card(r) {
+    var draft = r.status === "draft";
+    var el = document.createElement("div");
+    el.className = "card" + (draft ? " is-draft" : "");
+    el.innerHTML =
+      '<span class="when">' + esc(niceDate(r.date)) + "</span>" +
+      '<div class="sum"><b>' + fmt(sum(r.v)) + "</b><span>total</span></div>" +
+      '<span class="where">' + esc(r.branch || "No branch chosen") + (draft ? " · last changed " : " · saved ") + esc(niceTime(draft ? r.updatedAt : r.officialAt)) + "</span>" +
+      '<div class="actions">' +
+        '<span class="chip ' + (draft ? "draft" : "official") + '">' + (draft ? PEN + "Draft" : LOCK + "Official #" + r.id) + "</span>" +
+        (draft ? '<button type="button" class="small" data-open="' + r.id + '">Continue</button><button type="button" class="link" data-del="' + r.id + '">Delete draft</button>'
+               : '<button type="button" class="small" data-open="' + r.id + '">View</button>') +
+      "</div>";
+    return el;
+  }
+  var recordsCache = [];
+  function paintRecords() {
+    return flushDraft().then(function () { return DB.all("records"); }).then(function (all) {
+      recordsCache = all;
+      var d = $("list-drafts"), o = $("list-official");
+      d.innerHTML = ""; o.innerHTML = "";
+      var drafts = all.filter(function (r) { return r.status === "draft"; }).sort(function (a, b) { return b.updatedAt - a.updatedAt; });
+      var offs = all.filter(function (r) { return r.status === "official"; })
+        .sort(function (a, b) { return a.date === b.date ? b.officialAt - a.officialAt : (a.date < b.date ? 1 : -1); });
+      if (!drafts.length) d.innerHTML = '<p class="empty">No drafts. Counts you start but don\'t save show up here.</p>';
+      drafts.forEach(function (r) { d.appendChild(card(r)); });
+      if (!offs.length) o.innerHTML = '<p class="empty">No official records yet. Tap Save as official on the Count screen.</p>';
+      offs.forEach(function (r) { o.appendChild(card(r)); });
+    });
+  }
+  $("screen-records").addEventListener("click", function (e) {
+    var open = e.target.closest("[data-open]"), del = e.target.closest("[data-del]");
+    if (open) {
+      var id = +open.getAttribute("data-open");
+      current = recordsCache.filter(function (r) { return r.id === id; })[0];
+      go("count");
+    } else if (del) {
+      var delId = +del.getAttribute("data-del");
+      if (!del.dataset.sure) { del.dataset.sure = "1"; del.textContent = "Tap again to delete"; return; }
+      DB.del("records", delId).then(function () {
+        if (current.id === delId) current = blankRecord();
+        paintRecords();
+      });
+    }
   });
 
-  document.getElementById("undo").addEventListener("click", function () {
-    if (saved) inputs.forEach(function (el, i) { el.value = el._last = saved[i]; });
-    saved = null;
-    undoRow.hidden = true;
-    update();
+  // ---------- Report screen ----------
+  var range = "all";
+  function paintReport() {
+    return flushDraft().then(function () { return DB.all("records"); }).then(function (all) {
+      var start = range === "today" ? todayISO() : range === "week" ? daysAgoISO(6) : "";
+      var rows = all.filter(function (r) { return r.status === "official" && r.date >= start; })
+        .sort(function (a, b) { return a.date === b.date ? a.officialAt - b.officialAt : (a.date < b.date ? -1 : 1); });
+      var tot = [0, 0, 0, 0];
+      var body = $("r-body");
+      body.innerHTML = rows.length ? "" : '<tr><td colspan="7">No official records for these dates.</td></tr>';
+      rows.forEach(function (r) {
+        r.v.forEach(function (x, i) { tot[i] += x || 0; });
+        var tr = document.createElement("tr");
+        tr.innerHTML = "<td>" + esc(niceDate(r.date)) + "</td><td>" + esc(r.branch) + "</td>" +
+          r.v.map(function (x) { return "<td>" + fmt(x || 0) + "</td>"; }).join("") + '<td class="t">' + fmt(sum(r.v)) + "</td>";
+        body.appendChild(tr);
+      });
+      $("r-foot").innerHTML = '<td colspan="2">Total of official records</td>' + tot.map(function (x) { return "<td>" + fmt(x) + "</td>"; }).join("") + '<td class="t">' + fmt(sum(tot)) + "</td>";
+      $("r-count").textContent = fmt(rows.length);
+      $("r-count-label").textContent = rows.length === 1 ? "official record" : "official records";
+      $("r-total").textContent = fmt(sum(tot));
+      var drafts = all.filter(function (r) { return r.status === "draft"; }).length;
+      $("r-note").textContent = "Only official records are counted. " +
+        (drafts ? drafts + (drafts === 1 ? " draft is" : " drafts are") + " left out until saved as official." : "There are no drafts waiting.");
+    });
+  }
+  document.querySelector(".filters").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-range]"); if (!b) return;
+    range = b.getAttribute("data-range");
+    Array.prototype.forEach.call(document.querySelectorAll(".filters button"), function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+    paintReport();
   });
 
-  update();
+  // ---------- Navigation ----------
+  function go(name) {
+    ["count", "records", "report"].forEach(function (n) {
+      $("screen-" + n).hidden = n !== name;
+      document.querySelector('[data-go="' + n + '"]').setAttribute("aria-current", n === name ? "page" : "false");
+    });
+    if (name === "count") paintCount();
+    if (name === "records") paintRecords();
+    if (name === "report") paintReport();
+    window.scrollTo(0, 0);
+  }
+  document.querySelector("nav.tabs").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-go]"); if (b) go(b.getAttribute("data-go"));
+  });
+  // Save the draft right away if the app is put in the background or closed.
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") flushDraft(); });
+  window.addEventListener("pagehide", flushDraft);
+
+  // ---------- Start ----------
+  current = blankRecord();
+  paintCount();
+  DB.all("branches").then(function (list) {
+    branches = list;
+    // Reopen the most recent unfinished draft, if any, so nothing typed is lost.
+    return DB.all("records");
+  }).then(function (all) {
+    var drafts = all.filter(function (r) { return r.status === "draft"; }).sort(function (a, b) { return b.updatedAt - a.updatedAt; });
+    if (current.id == null && !hasNumbers(current)) {   // don't replace anything typed while loading
+      current = drafts[0] || blankRecord();
+      paintCount();
+    } else {
+      fillBranches();
+    }
+  });
 })();
 </script>
 </body>

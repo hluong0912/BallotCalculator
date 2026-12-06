@@ -15,6 +15,19 @@ Line 5, shown in blue, adds them up as you type. It should equal the total numbe
 
 Open `index.html` in any web browser. There is nothing to install. It also works when hosted on GitHub Pages.
 
+## Saved records
+
+The app keeps every count on the device it was typed on (in the browser's built-in database). Nothing is sent anywhere.
+
+- **Count**: pick the date and branch location, then type lines 1 to 4. The numbers are kept as a **draft** while you type, so nothing is lost if the app closes.
+- **Save as official** asks you to confirm, then locks the count. Official records can't be changed.
+- **Records** lists drafts (continue or delete them) and official records (view only).
+- **Report** adds up **official records only**, for today, the last 7 days, or all dates. Drafts are never counted.
+
+Branch locations are picked from a list. "+ Create new branch…" adds a new one. Names must be different, ignoring capital letters and extra spaces; if a name already exists, **Close** picks the existing one and **Rename** lets you type a different name.
+
+**Good to know:** records stay in the browser or home-screen app where they were saved. On iPhone, the home-screen app and Safari keep separate records, so pick one and stick with it (the home-screen app is best). Clearing the browser's website data deletes the records.
+
 ## Designed for everyone
 
 - Large text and high contrast, with light and dark modes
