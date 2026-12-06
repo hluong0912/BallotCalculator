@@ -20,7 +20,8 @@ Open `index.html` in any web browser. There is nothing to install. It also works
 The app keeps every count on the device it was typed on (in the browser's built-in database). Nothing is sent anywhere.
 
 - **Count**: pick the date and branch location, then type lines 1 to 4. The numbers are kept as a **draft** while you type, so nothing is lost if the app closes.
-- **Save as official** asks you to confirm, then locks the count. Official records can't be changed.
+- **Save as official** asks you to confirm, then locks the count.
+- An official record can be **changed back to a draft** (to fix a number, then save again) or **deleted**. Both ask you to confirm first, and both take it out of the report.
 - **Records** lists drafts (continue or delete them) and official records (view only).
 - **Report** adds up **official records only**, for today, the last 7 days, or all dates. Drafts are never counted.
 

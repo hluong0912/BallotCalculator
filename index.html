@@ -129,6 +129,10 @@ button.link { border-color: transparent; background: transparent; text-decoratio
 .panel { border-radius: 10px; padding: 18px; display: grid; gap: 14px; border: 3px solid; }
 .panel.confirm { border-color: var(--blue); background: var(--blue-soft); }
 .panel.done { border-color: var(--good); background: var(--good-soft); }
+.panel.warn { border-color: var(--warn); background: var(--warn-soft); }
+.panel.warn button.primary { background: var(--warn); border-color: var(--warn); color: var(--paper); }
+button.danger { border-color: var(--warn); color: var(--warn); }
+.flash { padding: 12px 14px; border-radius: 8px; border: 2px solid var(--good); background: var(--good-soft); font-weight: 700; }
 .panel h3 { margin: 0; font-size: 1.35rem; }
 .footnote { font-size: 1.05rem; color: var(--muted); border-top: 1px solid var(--rule); padding-top: 16px; }
 
@@ -282,6 +286,7 @@ nav.tabs button[aria-current="page"] { color: var(--ink); border-color: var(--in
   </section>
 
   <div class="savebar" id="savebar">
+    <p class="flash" id="flash" role="status" hidden></p>
     <p class="autosave" id="autosave"></p>
     <p class="field-error" id="numbers-error" hidden>Please type the numbers in boxes 1 to 4 before saving.</p>
     <button type="button" class="primary" id="btn-save">Save as official</button>
@@ -302,6 +307,19 @@ nav.tabs button[aria-current="page"] { color: var(--ink); border-color: var(--in
     <h3 id="done-title"></h3>
     <p>This count is locked and is included in the report.</p>
     <div class="row"><button type="button" class="primary" id="btn-next-count">Start a new count</button></div>
+    <div class="row">
+      <button type="button" class="small" id="btn-unofficial">Change back to draft</button>
+      <button type="button" class="small danger" id="btn-delete">Delete record</button>
+    </div>
+  </div>
+
+  <div class="panel warn" id="undo-confirm" hidden>
+    <h3 id="undo-title"></h3>
+    <p id="undo-text"></p>
+    <div class="row">
+      <button type="button" class="primary" id="btn-undo-yes"></button>
+      <button type="button" id="btn-undo-no">Cancel</button>
+    </div>
   </div>
 
   <p class="footnote"><strong>Note:</strong> printed damaged ballots are included in the ePollBook number. They do not have their own line above.</p>
@@ -590,7 +608,7 @@ nav.tabs button[aria-current="page"] { color: var(--ink); border-color: var(--in
     chip.innerHTML = locked ? LOCK + "Official record #" + current.id : PEN + "Draft";
     paintAutosave(); paintTotal();
     $("branch-error").hidden = true; $("numbers-error").hidden = true;
-    $("savebar").hidden = locked; $("confirm").hidden = true; $("done").hidden = !locked;
+    $("savebar").hidden = locked; $("confirm").hidden = true; $("done").hidden = !locked; $("undo-confirm").hidden = true; $("flash").hidden = true;
     if (locked) $("done-title").textContent = "Official record #" + current.id + ", saved " + niceTime(current.officialAt);
   }
 
@@ -598,7 +616,7 @@ nav.tabs button[aria-current="page"] { color: var(--ink); border-color: var(--in
     input.addEventListener("input", function () {
       clean(input);
       current.v[i] = input.value === "" ? null : parseInt(input.value, 10);
-      $("numbers-error").hidden = true;
+      $("numbers-error").hidden = true; $("flash").hidden = true;
       paintTotal(); scheduleDraftSave();
     });
     input.addEventListener("keydown", function (e) {
@@ -661,6 +679,49 @@ nav.tabs button[aria-current="page"] { color: var(--ink); border-color: var(--in
   $("btn-new").addEventListener("click", newCount);
   $("btn-next-count").addEventListener("click", newCount);
 
+  // ---------- Undo an official record ----------
+  var undoMode = "";
+  function askUndo(mode) {
+    undoMode = mode;
+    var what = "Record #" + current.id + " (" + niceDate(current.date) + ", " + current.branch + ", total " + fmt(sum(current.v)) + ")";
+    if (mode === "draft") {
+      $("undo-title").textContent = "Change this back to a draft?";
+      $("undo-text").textContent = what + " will be taken out of the report and unlocked so the numbers can be fixed. Tap Save as official again when it's ready.";
+      $("btn-undo-yes").textContent = "Yes, change to draft";
+    } else {
+      $("undo-title").textContent = "Delete this official record?";
+      $("undo-text").textContent = what + " will be deleted from this device and removed from the report. This can't be undone.";
+      $("btn-undo-yes").textContent = "Yes, delete it";
+    }
+    $("done").hidden = true; $("undo-confirm").hidden = false;
+    $("undo-confirm").scrollIntoView({ block: "center", behavior: smooth() });
+    $("btn-undo-no").focus();
+  }
+  function flash(text) { $("flash").textContent = text; $("flash").hidden = false; }
+  $("btn-unofficial").addEventListener("click", function () { askUndo("draft"); });
+  $("btn-delete").addEventListener("click", function () { askUndo("delete"); });
+  $("btn-undo-no").addEventListener("click", function () { $("undo-confirm").hidden = true; $("done").hidden = false; $("done").scrollIntoView({ block: "center", behavior: smooth() }); });
+  $("btn-undo-yes").addEventListener("click", function () {
+    var id = current.id;
+    $("btn-undo-yes").disabled = true;
+    var done = function () { $("btn-undo-yes").disabled = false; };
+    if (undoMode === "draft") {
+      current.status = "draft"; current.officialAt = 0; current.updatedAt = Date.now();
+      persist(current).then(function () {
+        done(); paintCount();
+        flash("Record #" + id + " is a draft again. It is not in the report until you save it as official.");
+        window.scrollTo(0, 0);
+      });
+    } else {
+      queue = queue.then(function () { return DB.del("records", id); });
+      queue.then(function () {
+        done(); current = blankRecord(); paintCount();
+        flash("Record #" + id + " was deleted.");
+        window.scrollTo(0, 0);
+      });
+    }
+  });
+
   // ---------- Branch dropdown and popup ----------
   var dupMatch = "";
   function chooseBranch(name) {
@@ -711,7 +772,7 @@ nav.tabs button[aria-current="page"] { color: var(--ink); border-color: var(--in
       '<div class="actions">' +
         '<span class="chip ' + (draft ? "draft" : "official") + '">' + (draft ? PEN + "Draft" : LOCK + "Official #" + r.id) + "</span>" +
         (draft ? '<button type="button" class="small" data-open="' + r.id + '">Continue</button><button type="button" class="link" data-del="' + r.id + '">Delete draft</button>'
-               : '<button type="button" class="small" data-open="' + r.id + '">View</button>') +
+               : '<button type="button" class="small" data-open="' + r.id + '">View</button><button type="button" class="link" data-manage="' + r.id + '">Change or delete</button>') +
       "</div>";
     return el;
   }
@@ -731,11 +792,12 @@ nav.tabs button[aria-current="page"] { color: var(--ink); border-color: var(--in
     });
   }
   $("screen-records").addEventListener("click", function (e) {
-    var open = e.target.closest("[data-open]"), del = e.target.closest("[data-del]");
-    if (open) {
-      var id = +open.getAttribute("data-open");
+    var open = e.target.closest("[data-open]"), del = e.target.closest("[data-del]"), manage = e.target.closest("[data-manage]");
+    if (open || manage) {
+      var id = +(open || manage).getAttribute(open ? "data-open" : "data-manage");
       current = recordsCache.filter(function (r) { return r.id === id; })[0];
       go("count");
+      if (manage) $("done").scrollIntoView({ block: "center" });
     } else if (del) {
       var delId = +del.getAttribute("data-del");
       if (!del.dataset.sure) { del.dataset.sure = "1"; del.textContent = "Tap again to delete"; return; }
