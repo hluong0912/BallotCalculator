@@ -2,15 +2,14 @@
 
 A simple, large-print calculator for the **Register of Official Ballot for Early Voting at Branch Location** form.
 
-Poll workers type whole numbers into lines 1 to 5:
+Poll workers type whole numbers into lines 1 to 4:
 
 1. Number of ballots voted in person (voters on the ePollBook)
-2. Number of damaged ballots
-3. Number of spoiled ballots (voided)
-4. Number of provisional ballots voted
-5. Number of unused ballot paper (unsigned and unstamped)
+2. Number of spoiled ballots (voided)
+3. Number of provisional ballots voted
+4. Number of unused ballot paper (unsigned and unstamped)
 
-Line 6, shown in blue, adds them up as you type. It should equal the total number of ballot paper received at the Vote Center.
+Line 5, shown in blue, adds them up as you type. It should equal the total number of ballot paper received at the Vote Center.
 
 ## Use it
 
@@ -20,7 +19,7 @@ Open `index.html` in any web browser. There is nothing to install. It also works
 
 The app keeps every count on the device it was typed on (in the browser's built-in database). Nothing is sent anywhere.
 
-- **Count**: pick the date and branch location, then type lines 1 to 5. The numbers are kept as a **draft** while you type, so nothing is lost if the app closes.
+- **Count**: pick the date and branch location, then type lines 1 to 4. The numbers are kept as a **draft** while you type, so nothing is lost if the app closes.
 - **Save as official** asks you to confirm, then locks the count.
 - An official record can be **changed back to a draft** (to fix a number, then save again) or **deleted**. Both ask you to confirm first, and both take it out of the report.
 - **Records** lists drafts (continue or delete them) and official records (view only).
@@ -57,3 +56,7 @@ The app is plain static files, so GitHub Pages hosts it for free.
 
 After a minute or two the app is live at **https://hluong0912.github.io/BallotCalculator/**.
 Every change merged into `main` goes live automatically.
+
+## Tests
+
+`node tests/app.test.js` runs end-to-end checks in a headless browser (needs Node and Playwright with Chromium; set `CHROMIUM_PATH` to use a specific Chromium). It covers the totals, Next buttons, whole-number checks, saving and undoing official records, branch names, and records saved by earlier versions of the app.

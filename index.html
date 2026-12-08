@@ -94,7 +94,7 @@ select {
 }
 input:disabled, select:disabled { border-style: dotted; background-color: var(--ground); color: var(--ink); opacity: 1; -webkit-text-fill-color: var(--ink); }
 
-/* Lines 1-5 */
+/* Lines 1-4 */
 form { display: grid; gap: 22px; margin: 0; }
 .line { display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: 4px 16px; align-items: start; padding-bottom: 22px; border-bottom: 1px solid var(--rule); }
 .num { grid-row: span 3; width: 3rem; height: 3rem; border-radius: 50%; background: var(--ink); color: var(--paper); display: grid; place-items: center; font-weight: 700; font-size: 1.4rem; margin-top: 2px; }
@@ -144,6 +144,7 @@ button.link { border-color: transparent; background: transparent; text-decoratio
 .panel.warn button.primary { background: var(--warn); border-color: var(--warn); color: var(--paper); }
 button.danger { border-color: var(--warn); color: var(--warn); }
 .flash { padding: 12px 14px; border-radius: 8px; border: 2px solid var(--good); background: var(--good-soft); font-weight: 700; }
+.panel.legacy { border-color: var(--rule); border-style: dashed; background: var(--ground); gap: 10px; font-size: 1.1rem; }
 .panel h3 { margin: 0; font-size: 1.35rem; }
 .footnote { font-size: 1.05rem; color: var(--muted); border-top: 1px solid var(--rule); padding-top: 16px; }
 
@@ -254,16 +255,6 @@ nav.tabs button[aria-current="page"] { color: var(--ink); border-color: var(--in
 
     <div class="line">
       <span class="num" aria-hidden="true">2</span>
-      <label for="damaged">Number of damaged ballots</label>
-      <div class="field"><span class="plus" aria-hidden="true">+</span>
-        <input type="text" id="damaged" inputmode="numeric" pattern="[0-9]*" enterkeyhint="next" aria-describedby="damaged-msg" placeholder="0">
-        <button type="button" class="next" data-next="2" aria-label="Go to box 3">Next <span aria-hidden="true">&#8595;</span></button>
-      </div>
-      <p class="msg" id="damaged-msg" role="status" hidden></p>
-    </div>
-
-    <div class="line">
-      <span class="num" aria-hidden="true">3</span>
       <label for="spoiled">Number of spoiled ballots (voided)</label>
       <div class="help" id="spoiled-help">Includes:
         <ul>
@@ -273,36 +264,41 @@ nav.tabs button[aria-current="page"] { color: var(--ink); border-color: var(--in
       </div>
       <div class="field"><span class="plus" aria-hidden="true">+</span>
         <input type="text" id="spoiled" inputmode="numeric" pattern="[0-9]*" enterkeyhint="next" aria-describedby="spoiled-help spoiled-msg" placeholder="0">
-        <button type="button" class="next" data-next="3" aria-label="Go to box 4">Next <span aria-hidden="true">&#8595;</span></button>
+        <button type="button" class="next" data-next="2" aria-label="Go to box 3">Next <span aria-hidden="true">&#8595;</span></button>
       </div>
       <p class="msg" id="spoiled-msg" role="status" hidden></p>
     </div>
 
     <div class="line">
-      <span class="num" aria-hidden="true">4</span>
+      <span class="num" aria-hidden="true">3</span>
       <label for="provisional">Number of provisional ballots voted</label>
       <p class="help" id="provisional-help">The number of voters on the <em>List of Provisional Voters</em>.</p>
       <div class="field"><span class="plus" aria-hidden="true">+</span>
         <input type="text" id="provisional" inputmode="numeric" pattern="[0-9]*" enterkeyhint="next" aria-describedby="provisional-help provisional-msg" placeholder="0">
-        <button type="button" class="next" data-next="4" aria-label="Go to box 5">Next <span aria-hidden="true">&#8595;</span></button>
+        <button type="button" class="next" data-next="3" aria-label="Go to box 4">Next <span aria-hidden="true">&#8595;</span></button>
       </div>
       <p class="msg" id="provisional-msg" role="status" hidden></p>
     </div>
 
     <div class="line">
-      <span class="num" aria-hidden="true">5</span>
+      <span class="num" aria-hidden="true">4</span>
       <label for="unused">Number of unused ballot paper</label>
       <p class="help" id="unused-help">Unsigned and unstamped.</p>
       <div class="field"><span class="plus" aria-hidden="true">+</span>
         <input type="text" id="unused" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" aria-describedby="unused-help unused-msg" placeholder="0">
-        <button type="button" class="next" data-next="5" aria-label="Go to the total">See total <span aria-hidden="true">&#8595;</span></button>
+        <button type="button" class="next" data-next="4" aria-label="Go to the total">See total <span aria-hidden="true">&#8595;</span></button>
       </div>
       <p class="msg" id="unused-msg" role="status" hidden></p>
     </div>
   </form>
 
+  <div class="panel legacy" id="legacy-damaged" hidden>
+    <p id="legacy-damaged-text"></p>
+    <div class="row"><button type="button" class="small" id="btn-drop-damaged">Take them out of this count</button></div>
+  </div>
+
   <section class="total" id="total-box" aria-labelledby="total-label">
-    <span class="num" aria-hidden="true">6</span>
+    <span class="num" aria-hidden="true">5</span>
     <span class="total-label" id="total-label">Equals total number of ballot paper</span>
     <output class="total-value" id="total" aria-live="polite">0</output>
     <p class="total-note">This number should equal the total number of ballot paper received at the Vote Center.</p>
@@ -311,7 +307,7 @@ nav.tabs button[aria-current="page"] { color: var(--ink); border-color: var(--in
   <div class="savebar" id="savebar">
     <p class="flash" id="flash" role="status" hidden></p>
     <p class="autosave" id="autosave"></p>
-    <p class="field-error" id="numbers-error" hidden>Please type the numbers in boxes 1 to 5 before saving.</p>
+    <p class="field-error" id="numbers-error" hidden>Please type the numbers in boxes 1 to 4 before saving.</p>
     <button type="button" class="primary" id="btn-save">Save as official</button>
     <div class="row"><button type="button" class="small" id="btn-new">Start a new count</button></div>
   </div>
@@ -380,7 +376,7 @@ nav.tabs button[aria-current="page"] { color: var(--ink); border-color: var(--in
   </div>
   <div class="table-wrap">
     <table>
-      <thead><tr><th>Date</th><th>Branch</th><th>1 In person</th><th>2 Damaged</th><th>3 Spoiled</th><th>4 Provisional</th><th>5 Unused</th><th>6 Total</th></tr></thead>
+      <thead><tr><th>Date</th><th>Branch</th><th>1 In person</th><th>2 Spoiled</th><th>3 Provisional</th><th>4 Unused</th><th class="col-damaged">Damaged (old line)</th><th>5 Total</th></tr></thead>
       <tbody id="r-body"></tbody>
       <tfoot><tr id="r-foot"></tr></tfoot>
     </table>
@@ -489,9 +485,15 @@ nav.tabs button[aria-current="page"] { color: var(--ink); border-color: var(--in
     return {
       all: function (store) {
         return run(store, "readonly", "getAll").then(function (list) {
-          // Records saved before the Damaged Ballots line had 4 numbers: add line 2 as 0 (official) or empty (draft).
+          // Records saved while the form had a Damaged Ballots line (Dec 8, 2026) hold 5 numbers,
+          // with damaged second. Move it out of the line list into r.damaged so the four lines
+          // line up again and the record's total stays exactly the same. Nothing is rewritten on disk.
           if (store === "records") list.forEach(function (r) {
-            if (r.v && r.v.length === 4) r.v.splice(1, 0, r.status === "official" ? 0 : null);
+            if (r.v && r.v.length === 5) {
+              var d = r.v.splice(1, 1)[0];
+              if (d) r.damaged = d;
+            }
+            if (!r.damaged) delete r.damaged;
           });
           return list;
         });
@@ -518,6 +520,8 @@ nav.tabs button[aria-current="page"] { color: var(--ink); border-color: var(--in
   function todayISO() { return localISO(new Date()); }
   function daysAgoISO(n) { var d = new Date(); d.setDate(d.getDate() - n); return localISO(d); }
   function sum(v) { return v.reduce(function (a, b) { return a + (b || 0); }, 0); }
+  // A record's total: lines 1-4, plus damaged ballots kept from the short time the form had that line.
+  function total(r) { return sum(r.v) + (r.damaged || 0); }
   function fmt(n) { return n.toLocaleString("en-US"); }
   function niceDate(iso) {
     if (!iso) return "No date";
@@ -538,9 +542,9 @@ nav.tabs button[aria-current="page"] { color: var(--ink); border-color: var(--in
   function blankRecord() {
     var last = recall("lastBranch");
     var keep = branches.some(function (b) { return b.name === last; }) ? last : "";
-    return { id: null, date: todayISO(), branch: keep, v: [null, null, null, null, null], status: "draft", updatedAt: 0, officialAt: 0 };
+    return { id: null, date: todayISO(), branch: keep, v: [null, null, null, null], status: "draft", updatedAt: 0, officialAt: 0 };
   }
-  function hasNumbers(r) { return r.v.some(function (x) { return x !== null; }); }
+  function hasNumbers(r) { return !!r.damaged || r.v.some(function (x) { return x !== null; }); }
 
   // Saves are queued so a new draft only ever gets one id.
   var queue = Promise.resolve(), saveTimer = null;
@@ -564,7 +568,7 @@ nav.tabs button[aria-current="page"] { color: var(--ink); border-color: var(--in
   }
 
   // ---------- Count screen ----------
-  var inputs = ["in-person", "damaged", "spoiled", "provisional", "unused"].map($);
+  var inputs = ["in-person", "spoiled", "provisional", "unused"].map($);
   var totalEl = $("total");
   var MAX_DIGITS = 9;
 
@@ -601,11 +605,19 @@ nav.tabs button[aria-current="page"] { color: var(--ink); border-color: var(--in
     input._last = digits;
   }
   function paintTotal() {
-    var text = fmt(sum(current.v));
+    var text = fmt(total(current));
     if (totalEl.textContent !== text) {
       totalEl.textContent = text;
       totalEl.classList.remove("bump"); void totalEl.offsetWidth; totalEl.classList.add("bump");
     }
+  }
+  function paintLegacyDamaged() {
+    var d = current.damaged || 0;
+    $("legacy-damaged").hidden = !d;
+    if (!d) return;
+    $("legacy-damaged-text").textContent = "This record also has " + fmt(d) + " damaged " + (d === 1 ? "ballot" : "ballots") +
+      ", typed in while the form had a Damaged Ballots line. " + (d === 1 ? "It is" : "They are") + " still counted in the total.";
+    $("btn-drop-damaged").hidden = current.status === "official";
   }
   function paintAutosave() {
     $("autosave").innerHTML = CHECK + (current.updatedAt
@@ -636,7 +648,7 @@ nav.tabs button[aria-current="page"] { color: var(--ink); border-color: var(--in
     var chip = $("status-chip");
     chip.className = "chip " + (locked ? "official" : "draft");
     chip.innerHTML = locked ? LOCK + "Official record #" + current.id : PEN + "Draft";
-    paintAutosave(); paintTotal();
+    paintAutosave(); paintTotal(); paintLegacyDamaged();
     $("branch-error").hidden = true; $("numbers-error").hidden = true;
     $("savebar").hidden = locked; $("confirm").hidden = true; $("done").hidden = !locked; $("undo-confirm").hidden = true; $("flash").hidden = true;
     if (locked) $("done-title").textContent = "Official record #" + current.id + ", saved " + niceTime(current.officialAt);
@@ -683,7 +695,7 @@ nav.tabs button[aria-current="page"] { color: var(--ink); border-color: var(--in
     if (!hasNumbers(current)) { $("numbers-error").hidden = false; inputs[0].focus(); return; }
     var blanks = current.v.filter(function (x) { return x === null; }).length;
     $("confirm-text").innerHTML = esc(niceDate(current.date)) + " at <strong>" + esc(current.branch) + "</strong>. Total ballot paper: <strong>" +
-      fmt(sum(current.v)) + "</strong>." + (blanks ? " Empty boxes will be saved as 0." : "") +
+      fmt(total(current)) + "</strong>." + (blanks ? " Empty boxes will be saved as 0." : "") +
       " Once it's official it goes into the report and can't be changed.";
     $("confirm-dup").hidden = true;
     DB.all("records").then(function (all) {
@@ -715,11 +727,16 @@ nav.tabs button[aria-current="page"] { color: var(--ink); border-color: var(--in
   $("btn-new").addEventListener("click", newCount);
   $("btn-next-count").addEventListener("click", newCount);
 
+  $("btn-drop-damaged").addEventListener("click", function () {
+    delete current.damaged;
+    paintLegacyDamaged(); paintTotal(); scheduleDraftSave();
+  });
+
   // ---------- Undo an official record ----------
   var undoMode = "";
   function askUndo(mode) {
     undoMode = mode;
-    var what = "Record #" + current.id + " (" + niceDate(current.date) + ", " + current.branch + ", total " + fmt(sum(current.v)) + ")";
+    var what = "Record #" + current.id + " (" + niceDate(current.date) + ", " + current.branch + ", total " + fmt(total(current)) + ")";
     if (mode === "draft") {
       $("undo-title").textContent = "Change this back to a draft?";
       $("undo-text").textContent = what + " will be taken out of the report and unlocked so the numbers can be fixed. Tap Save as official again when it's ready.";
@@ -803,7 +820,7 @@ nav.tabs button[aria-current="page"] { color: var(--ink); border-color: var(--in
     el.className = "card" + (draft ? " is-draft" : "");
     el.innerHTML =
       '<span class="when">' + esc(niceDate(r.date)) + "</span>" +
-      '<div class="sum"><b>' + fmt(sum(r.v)) + "</b><span>total</span></div>" +
+      '<div class="sum"><b>' + fmt(total(r)) + "</b><span>total</span></div>" +
       '<span class="where">' + esc(r.branch || "No branch chosen") + (draft ? " · last changed " : " · saved ") + esc(niceTime(draft ? r.updatedAt : r.officialAt)) + "</span>" +
       '<div class="actions">' +
         '<span class="chip ' + (draft ? "draft" : "official") + '">' + (draft ? PEN + "Draft" : LOCK + "Official #" + r.id) + "</span>" +
@@ -851,20 +868,24 @@ nav.tabs button[aria-current="page"] { color: var(--ink); border-color: var(--in
       var start = range === "today" ? todayISO() : range === "week" ? daysAgoISO(6) : "";
       var rows = all.filter(function (r) { return r.status === "official" && r.date >= start; })
         .sort(function (a, b) { return a.date === b.date ? a.officialAt - b.officialAt : (a.date < b.date ? -1 : 1); });
-      var tot = [0, 0, 0, 0, 0];
+      var tot = [0, 0, 0, 0], totDamaged = 0;
+      rows.forEach(function (r) { r.v.forEach(function (x, i) { tot[i] += x || 0; }); totDamaged += r.damaged || 0; });
+      // The Damaged column only appears when a record in view still has damaged ballots from the old line.
+      var showD = totDamaged > 0;
+      Array.prototype.forEach.call(document.querySelectorAll(".col-damaged"), function (th) { th.hidden = !showD; });
+      var dCell = function (n) { return showD ? "<td>" + fmt(n || 0) + "</td>" : ""; };
       var body = $("r-body");
-      body.innerHTML = rows.length ? "" : '<tr><td colspan="8">No official records for these dates.</td></tr>';
+      body.innerHTML = rows.length ? "" : '<tr><td colspan="' + (showD ? 8 : 7) + '">No official records for these dates.</td></tr>';
       rows.forEach(function (r) {
-        r.v.forEach(function (x, i) { tot[i] += x || 0; });
         var tr = document.createElement("tr");
         tr.innerHTML = "<td>" + esc(niceDate(r.date)) + "</td><td>" + esc(r.branch) + "</td>" +
-          r.v.map(function (x) { return "<td>" + fmt(x || 0) + "</td>"; }).join("") + '<td class="t">' + fmt(sum(r.v)) + "</td>";
+          r.v.map(function (x) { return "<td>" + fmt(x || 0) + "</td>"; }).join("") + dCell(r.damaged) + '<td class="t">' + fmt(total(r)) + "</td>";
         body.appendChild(tr);
       });
-      $("r-foot").innerHTML = '<td colspan="2">Total of official records</td>' + tot.map(function (x) { return "<td>" + fmt(x) + "</td>"; }).join("") + '<td class="t">' + fmt(sum(tot)) + "</td>";
+      $("r-foot").innerHTML = '<td colspan="2">Total of official records</td>' + tot.map(function (x) { return "<td>" + fmt(x) + "</td>"; }).join("") + dCell(totDamaged) + '<td class="t">' + fmt(sum(tot) + totDamaged) + "</td>";
       $("r-count").textContent = fmt(rows.length);
       $("r-count-label").textContent = rows.length === 1 ? "official record" : "official records";
-      $("r-total").textContent = fmt(sum(tot));
+      $("r-total").textContent = fmt(sum(tot) + totDamaged);
       var drafts = all.filter(function (r) { return r.status === "draft"; }).length;
       $("r-note").textContent = "Only official records are counted. " +
         (drafts ? drafts + (drafts === 1 ? " draft is" : " drafts are") + " left out until saved as official." : "There are no drafts waiting.");
