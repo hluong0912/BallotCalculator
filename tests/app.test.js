@@ -128,23 +128,60 @@ test("no Damaged column when no record has damaged ballots", async (page) => {
   assert.deepStrictEqual(rows[1].slice(2), ["500", "10", "8", "482", "1,000"]);
 });
 
-test("a draft with damaged ballots can be continued, and they can be taken out", async (page) => {
+test("a draft with damaged ballots keeps them while it is edited and saved", async (page) => {
   await seed(page, [{ id: 1, date: "2026-12-08", branch: "Eastside Library", v: [200, 2, null, 1, null], status: "draft", updatedAt: Date.now(), officialAt: 0 }], [EAST]);
   await page.reload(); await page.waitForTimeout(400);
   assert.strictEqual(await page.inputValue("#in-person"), "200");
   assert.strictEqual(await page.inputValue("#spoiled"), "");
   assert.strictEqual(await page.inputValue("#provisional"), "1");
   assert.strictEqual(await page.textContent("#total"), "203");
-  assert.ok(await page.isVisible("#btn-drop-damaged"));
-  await page.click("#btn-drop-damaged");
-  assert.strictEqual(await page.textContent("#total"), "201");
-  assert.ok(!(await page.isVisible("#legacy-damaged")));
-  await page.waitForTimeout(700);
+  assert.ok(await page.isVisible("#legacy-damaged"));
+  assert.match(await page.textContent("#legacy-damaged-text"), /2 damaged ballots/);
+  await page.fill("#spoiled", "5"); await page.waitForTimeout(700);
+  let disk = (await stored(page))[0];
+  assert.deepStrictEqual([disk.v, disk.damaged], [[200, 5, 1, null], 2]);
+  await page.reload(); await page.waitForTimeout(400);           // not converted a second time
+  assert.strictEqual(await page.inputValue("#spoiled"), "5");
+  assert.strictEqual(await page.textContent("#total"), "208");
+  // Record card and confirm message agree with the total.
+  await page.click('[data-go="records"]'); await page.waitForTimeout(250);
+  assert.strictEqual(await page.textContent("#list-drafts .card .sum b"), "208");
+  await page.click('#list-drafts [data-open="1"]');
+  await page.click("#btn-save");
+  assert.match(await page.textContent("#confirm-text"), /Total ballot paper: 208\./);
+  await page.click("#btn-yes"); await page.waitForTimeout(300);
+  disk = (await stored(page))[0];
+  assert.deepStrictEqual([disk.status, disk.v, disk.damaged], ["official", [200, 5, 1, 0], 2]);
+});
+
+test("an old official record with damaged ballots survives draft and back", async (page) => {
+  await seed(page, [off(1, "2026-12-08", [500, 3, 10, 8, 479])], [EAST]);
+  await page.reload(); await page.waitForTimeout(300);
+  await page.click('[data-go="records"]'); await page.waitForTimeout(250);
+  await page.click('#list-official [data-open="1"]');
+  await page.click("#btn-unofficial");
+  assert.match(await page.textContent("#undo-text"), /total 1,000/);
+  await page.click("#btn-undo-yes"); await page.waitForTimeout(300);
+  assert.strictEqual(await page.textContent("#total"), "1,000");
+  await page.click("#btn-save"); await page.click("#btn-yes"); await page.waitForTimeout(300);
   const disk = (await stored(page))[0];
-  assert.deepStrictEqual(disk.v, [200, null, 1, null]);
-  assert.strictEqual(disk.damaged, undefined);
-  await page.reload(); await page.waitForTimeout(400);
-  assert.strictEqual(await page.textContent("#total"), "201");
+  assert.deepStrictEqual([disk.status, disk.v, disk.damaged], ["official", [500, 10, 8, 479], 3]);
+  const rows = await reportRows(page);
+  assert.deepStrictEqual(rows[1].slice(2), ["500", "10", "8", "479", "3", "1,000"]);
+});
+
+test("the Damaged column follows the date filter", async (page) => {
+  const today = await page.evaluate(() => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); });
+  await seed(page, [off(1, "2020-01-01", [500, 3, 10, 8, 479]), off(2, today, [100, 0, 0, 100])], [EAST]);
+  await page.reload(); await page.waitForTimeout(300);
+  let rows = await reportRows(page);
+  assert.strictEqual(rows[0].length, 8);
+  await page.click('[data-range="today"]'); await page.waitForTimeout(250);
+  rows = await page.$$eval("#screen-report table tr", (trs) => trs.map((t) => [...t.children].filter((c) => !c.hidden).length));
+  assert.deepStrictEqual(rows, [7, 7, 6]); // header, row, footer (its first cell spans 2)
+  assert.strictEqual(await page.textContent("#r-total"), "200");
+  await page.click('[data-range="all"]'); await page.waitForTimeout(250);
+  assert.strictEqual(await page.textContent("#r-total"), "1,200");
 });
 
 test("save as official, change back to draft, delete", async (page) => {

@@ -294,7 +294,6 @@ nav.tabs button[aria-current="page"] { color: var(--ink); border-color: var(--in
 
   <div class="panel legacy" id="legacy-damaged" hidden>
     <p id="legacy-damaged-text"></p>
-    <div class="row"><button type="button" class="small" id="btn-drop-damaged">Take them out of this count</button></div>
   </div>
 
   <section class="total" id="total-box" aria-labelledby="total-label">
@@ -615,9 +614,8 @@ nav.tabs button[aria-current="page"] { color: var(--ink); border-color: var(--in
     var d = current.damaged || 0;
     $("legacy-damaged").hidden = !d;
     if (!d) return;
-    $("legacy-damaged-text").textContent = "This record also has " + fmt(d) + " damaged " + (d === 1 ? "ballot" : "ballots") +
-      ", typed in while the form had a Damaged Ballots line. " + (d === 1 ? "It is" : "They are") + " still counted in the total.";
-    $("btn-drop-damaged").hidden = current.status === "official";
+    $("legacy-damaged-text").textContent = "This count also has " + fmt(d) + " damaged " + (d === 1 ? "ballot" : "ballots") +
+      " from the old form, which had a line for them. " + (d === 1 ? "It is" : "They are") + " added into the total below.";
   }
   function paintAutosave() {
     $("autosave").innerHTML = CHECK + (current.updatedAt
@@ -726,11 +724,6 @@ nav.tabs button[aria-current="page"] { color: var(--ink); border-color: var(--in
   }
   $("btn-new").addEventListener("click", newCount);
   $("btn-next-count").addEventListener("click", newCount);
-
-  $("btn-drop-damaged").addEventListener("click", function () {
-    delete current.damaged;
-    paintLegacyDamaged(); paintTotal(); scheduleDraftSave();
-  });
 
   // ---------- Undo an official record ----------
   var undoMode = "";
