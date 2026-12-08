@@ -74,8 +74,8 @@ test("adds lines 1-4 into the total and Next/Enter move box to box", async (page
   assert.strictEqual(await page.evaluate(() => document.activeElement.id), "unused");
   await page.keyboard.type("482");
   assert.strictEqual(await page.textContent("#total"), "1,000");
-  assert.strictEqual(await page.$$eval(".line", (l) => l.length), 4);
-  assert.deepStrictEqual(await page.$$eval(".sheet#screen-count .num", (n) => n.map((x) => x.textContent)), ["1", "2", "3", "4", "5"]);
+  assert.strictEqual(await page.$$eval(".line", (l) => l.length), 5); // 4 lines + box 6
+  assert.deepStrictEqual(await page.$$eval(".sheet#screen-count .num", (n) => n.map((x) => x.textContent)), ["1", "2", "3", "4", "5", "6"]);
   assert.strictEqual(await page.$("#damaged"), null);
 });
 
@@ -91,8 +91,8 @@ test("records saved with 4 numbers (before Dec 8) keep their totals", async (pag
   await seed(page, [off(1, "2026-12-05", [500, 10, 8, 482])], [EAST]);
   await page.reload(); await page.waitForTimeout(300);
   const rows = await reportRows(page);
-  assert.deepStrictEqual(rows[0], ["Date", "Branch", "1 In person", "2 Spoiled", "3 Provisional", "4 Unused", "5 Total"]);
-  assert.deepStrictEqual(rows[1].slice(2), ["500", "10", "8", "482", "1,000"]);
+  assert.deepStrictEqual(rows[0], ["Date", "Branch", "1 In person", "2 Spoiled", "3 Provisional", "4 Unused", "5 Total", "6 Received"]);
+  assert.deepStrictEqual(rows[1].slice(2), ["500", "10", "8", "482", "1,000", "—"]);
   assert.strictEqual(await page.textContent("#r-total"), "1,000");
 });
 
@@ -103,10 +103,10 @@ test("records saved with the Damaged line keep their numbers and totals", async 
   ], [EAST]);
   await page.reload(); await page.waitForTimeout(300);
   const rows = await reportRows(page);
-  assert.deepStrictEqual(rows[0], ["Date", "Branch", "1 In person", "2 Spoiled", "3 Provisional", "4 Unused", "Damaged (old line)", "5 Total"]);
-  assert.deepStrictEqual(rows[1].slice(2), ["500", "10", "8", "482", "0", "1,000"]);
-  assert.deepStrictEqual(rows[2].slice(2), ["500", "10", "8", "479", "3", "1,000"]);
-  assert.deepStrictEqual(rows[3].slice(1), ["1,000", "20", "16", "961", "3", "2,000"]);
+  assert.deepStrictEqual(rows[0], ["Date", "Branch", "1 In person", "2 Spoiled", "3 Provisional", "4 Unused", "Damaged (old line)", "5 Total", "6 Received"]);
+  assert.deepStrictEqual(rows[1].slice(2), ["500", "10", "8", "482", "0", "1,000", "—"]);
+  assert.deepStrictEqual(rows[2].slice(2), ["500", "10", "8", "479", "3", "1,000", "—"]);
+  assert.deepStrictEqual(rows[3].slice(1), ["1,000", "20", "16", "961", "3", "2,000", "—"]);
   assert.strictEqual(await page.textContent("#r-total"), "2,000");
   // Opening the record shows the numbers in the right boxes and explains the damaged ballots.
   await page.click('[data-go="records"]'); await page.waitForTimeout(250);
@@ -124,8 +124,8 @@ test("no Damaged column when no record has damaged ballots", async (page) => {
   await seed(page, [off(1, "2026-12-08", [500, 0, 10, 8, 482])], [EAST]);
   await page.reload(); await page.waitForTimeout(300);
   const rows = await reportRows(page);
-  assert.strictEqual(rows[0].length, 7);
-  assert.deepStrictEqual(rows[1].slice(2), ["500", "10", "8", "482", "1,000"]);
+  assert.strictEqual(rows[0].length, 8);
+  assert.deepStrictEqual(rows[1].slice(2), ["500", "10", "8", "482", "1,000", "—"]);
 });
 
 test("a draft with damaged ballots keeps them while it is edited and saved", async (page) => {
@@ -167,7 +167,7 @@ test("an old official record with damaged ballots survives draft and back", asyn
   const disk = (await stored(page))[0];
   assert.deepStrictEqual([disk.status, disk.v, disk.damaged], ["official", [500, 10, 8, 479], 3]);
   const rows = await reportRows(page);
-  assert.deepStrictEqual(rows[1].slice(2), ["500", "10", "8", "479", "3", "1,000"]);
+  assert.deepStrictEqual(rows[1].slice(2), ["500", "10", "8", "479", "3", "1,000", "—"]);
 });
 
 test("the Damaged column follows the date filter", async (page) => {
@@ -175,13 +175,81 @@ test("the Damaged column follows the date filter", async (page) => {
   await seed(page, [off(1, "2020-01-01", [500, 3, 10, 8, 479]), off(2, today, [100, 0, 0, 100])], [EAST]);
   await page.reload(); await page.waitForTimeout(300);
   let rows = await reportRows(page);
-  assert.strictEqual(rows[0].length, 8);
+  assert.strictEqual(rows[0].length, 9);
   await page.click('[data-range="today"]'); await page.waitForTimeout(250);
   rows = await page.$$eval("#screen-report table tr", (trs) => trs.map((t) => [...t.children].filter((c) => !c.hidden).length));
-  assert.deepStrictEqual(rows, [7, 7, 6]); // header, row, footer (its first cell spans 2)
+  assert.deepStrictEqual(rows, [8, 8, 7]); // header, row, footer (its first cell spans 2)
   assert.strictEqual(await page.textContent("#r-total"), "200");
   await page.click('[data-range="all"]'); await page.waitForTimeout(250);
   assert.strictEqual(await page.textContent("#r-total"), "1,200");
+});
+
+test("box 6, ballots received, is saved but never added into a total", async (page) => {
+  await seed(page, [], [EAST]);
+  await page.reload(); await page.waitForTimeout(300);
+  await page.selectOption("#f-branch", "Eastside Library");
+  await page.fill("#in-person", "500"); await page.fill("#spoiled", "10"); await page.fill("#provisional", "8");
+  await page.focus("#unused"); await page.keyboard.type("482");
+  await page.click('button[data-next="4"]');
+  assert.strictEqual(await page.evaluate(() => document.activeElement.id), "received");
+  await page.keyboard.type("998");
+  assert.strictEqual(await page.textContent("#total"), "1,000");           // not added in
+  await page.type("#received", ".");
+  assert.strictEqual(await page.inputValue("#received"), "998");          // whole numbers only
+  await page.keyboard.press("Enter");
+  assert.notStrictEqual(await page.evaluate(() => document.activeElement.id), "received");
+  // Kept in the draft across a reload.
+  await page.waitForTimeout(700);
+  await page.reload(); await page.waitForTimeout(400);
+  assert.strictEqual(await page.inputValue("#received"), "998");
+  assert.strictEqual(await page.textContent("#total"), "1,000");
+  // Shown in the confirm message and the record card, saved when official, locked afterwards.
+  await page.click("#btn-save");
+  assert.match(await page.textContent("#confirm-text"), /Total ballot paper: 1,000\. Ballots received: 998\./);
+  await page.click("#btn-yes"); await page.waitForTimeout(300);
+  assert.ok(await page.isDisabled("#received"));
+  let disk = (await stored(page))[0];
+  assert.deepStrictEqual([disk.status, disk.v, disk.received], ["official", [500, 10, 8, 482], 998]);
+  await page.click('[data-go="records"]'); await page.waitForTimeout(250);
+  assert.match(await page.textContent("#list-official .card .where"), /received 998/);
+  assert.strictEqual(await page.textContent("#list-official .card .sum b"), "1,000");
+  // Report: own column, own footer total and tile; the blue total is unchanged.
+  const rows = await reportRows(page);
+  assert.deepStrictEqual(rows[1].slice(2), ["500", "10", "8", "482", "1,000", "998"]);
+  assert.deepStrictEqual(rows[2].slice(1), ["500", "10", "8", "482", "1,000", "998"]);
+  assert.strictEqual(await page.textContent("#r-total"), "1,000");
+  assert.strictEqual(await page.textContent("#r-received"), "998");
+  // Back to draft: editable again and the number is kept; a new count starts with it empty.
+  await page.click('[data-go="records"]'); await page.waitForTimeout(250);
+  await page.click('#list-official [data-open="1"]');
+  await page.click("#btn-unofficial"); await page.click("#btn-undo-yes"); await page.waitForTimeout(300);
+  assert.ok(!(await page.isDisabled("#received")));
+  assert.strictEqual(await page.inputValue("#received"), "998");
+  await page.fill("#received", ""); await page.waitForTimeout(700);
+  disk = (await stored(page))[0];
+  assert.strictEqual(disk.received, null);
+  await page.click("#btn-new"); await page.waitForTimeout(300);
+  assert.strictEqual(await page.inputValue("#received"), "");
+});
+
+test("report mixes records with and without a received count", async (page) => {
+  await seed(page, [
+    off(1, "2026-12-05", [500, 10, 8, 482]),                    // before box 6 existed
+    off(2, "2026-12-08", [500, 3, 10, 8, 479]),                 // from the Damaged-line version
+    off(3, "2026-12-09", [400, 0, 0, 100], { received: 495 }),  // new, with a hand count
+    off(4, "2026-12-09", [100, 0, 0, 0], { received: 0 }),      // a count of zero is still shown
+  ], [EAST]);
+  await page.reload(); await page.waitForTimeout(300);
+  const rows = await reportRows(page);
+  assert.deepStrictEqual(rows.map((r) => r[r.length - 1]), ["6 Received", "—", "—", "495", "0", "495"]);
+  assert.deepStrictEqual(rows[5].slice(-2), ["2,600", "495"]);
+  assert.strictEqual(await page.textContent("#r-received"), "495");
+  // A draft that only has box 6 filled in still counts as started.
+  await page.click('[data-go="count"]'); await page.click("#btn-new"); await page.waitForTimeout(300);
+  await page.selectOption("#f-branch", "Eastside Library");
+  await page.fill("#received", "12"); await page.waitForTimeout(700);
+  const disk = (await stored(page)).find((r) => r.status === "draft");
+  assert.deepStrictEqual([disk.v, disk.received], [[null, null, null, null], 12]);
 });
 
 test("save as official, change back to draft, delete", async (page) => {
@@ -193,7 +261,7 @@ test("save as official, change back to draft, delete", async (page) => {
   assert.match(await page.textContent("#status-chip"), /Official record #1/);
   assert.ok(await page.isDisabled("#in-person"));
   let rows = await reportRows(page);
-  assert.deepStrictEqual(rows[1].slice(2), ["500", "0", "0", "500", "1,000"]);
+  assert.deepStrictEqual(rows[1].slice(2), ["500", "0", "0", "500", "1,000", "—"]);
   await page.click('[data-go="records"]'); await page.waitForTimeout(250);
   await page.click('#list-official [data-open="1"]');
   await page.click("#btn-unofficial"); await page.click("#btn-undo-yes"); await page.waitForTimeout(250);

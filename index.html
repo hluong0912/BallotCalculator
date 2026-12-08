@@ -112,6 +112,7 @@ form { display: grid; gap: 22px; margin: 0; }
 input[aria-invalid="true"] { border-color: var(--warn); }
 .msg, .field-error { margin: 8px 0 0; padding: 10px 14px; border-radius: 6px; background: var(--warn-soft); color: var(--warn); font-size: 1.1rem; font-weight: 700; }
 .line .msg { grid-column: 2; }
+.received-line { border-bottom: none; padding-bottom: 0; }
 
 .total { display: grid; grid-template-columns: 3rem 1fr; gap: 4px 16px; align-items: center; background: var(--blue-soft); border: 3px solid var(--blue); border-radius: 10px; padding: 20px; }
 .total .num { background: var(--blue); color: var(--on-blue); grid-row: span 2; }
@@ -286,7 +287,7 @@ nav.tabs button[aria-current="page"] { color: var(--ink); border-color: var(--in
       <p class="help" id="unused-help">Unsigned and unstamped.</p>
       <div class="field"><span class="plus" aria-hidden="true">+</span>
         <input type="text" id="unused" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" aria-describedby="unused-help unused-msg" placeholder="0">
-        <button type="button" class="next" data-next="4" aria-label="Go to the total">See total <span aria-hidden="true">&#8595;</span></button>
+        <button type="button" class="next" data-next="4" aria-label="Go to box 6, ballots received">Next <span aria-hidden="true">&#8595;</span></button>
       </div>
       <p class="msg" id="unused-msg" role="status" hidden></p>
     </div>
@@ -302,6 +303,17 @@ nav.tabs button[aria-current="page"] { color: var(--ink); border-color: var(--in
     <output class="total-value" id="total" aria-live="polite">0</output>
     <p class="total-note">This number should equal the total number of ballot paper received at the Vote Center.</p>
   </section>
+
+  <div class="line received-line">
+    <span class="num" aria-hidden="true">6</span>
+    <label for="received">Number of ballots received</label>
+    <p class="help" id="received-help">Count the ballot paper received by hand and type it here. It is not added into any total.</p>
+    <div class="field"><span class="plus" aria-hidden="true">=</span>
+      <input type="text" id="received" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" aria-describedby="received-help received-msg" placeholder="">
+      <button type="button" class="next" id="received-done">Done <span aria-hidden="true">&#10003;</span></button>
+    </div>
+    <p class="msg" id="received-msg" role="status" hidden></p>
+  </div>
 
   <div class="savebar" id="savebar">
     <p class="flash" id="flash" role="status" hidden></p>
@@ -372,10 +384,11 @@ nav.tabs button[aria-current="page"] { color: var(--ink); border-color: var(--in
   <div class="tiles">
     <div class="tile"><b id="r-count">0</b><span id="r-count-label">official records</span></div>
     <div class="tile blue"><b id="r-total">0</b><span>total ballot paper</span></div>
+    <div class="tile"><b id="r-received">0</b><span>ballots received (counted)</span></div>
   </div>
   <div class="table-wrap">
     <table>
-      <thead><tr><th>Date</th><th>Branch</th><th>1 In person</th><th>2 Spoiled</th><th>3 Provisional</th><th>4 Unused</th><th class="col-damaged">Damaged (old line)</th><th>5 Total</th></tr></thead>
+      <thead><tr><th>Date</th><th>Branch</th><th>1 In person</th><th>2 Spoiled</th><th>3 Provisional</th><th>4 Unused</th><th class="col-damaged">Damaged (old line)</th><th>5 Total</th><th>6 Received</th></tr></thead>
       <tbody id="r-body"></tbody>
       <tfoot><tr id="r-foot"></tr></tfoot>
     </table>
@@ -541,9 +554,9 @@ nav.tabs button[aria-current="page"] { color: var(--ink); border-color: var(--in
   function blankRecord() {
     var last = recall("lastBranch");
     var keep = branches.some(function (b) { return b.name === last; }) ? last : "";
-    return { id: null, date: todayISO(), branch: keep, v: [null, null, null, null], status: "draft", updatedAt: 0, officialAt: 0 };
+    return { id: null, date: todayISO(), branch: keep, v: [null, null, null, null], received: null, status: "draft", updatedAt: 0, officialAt: 0 };
   }
-  function hasNumbers(r) { return !!r.damaged || r.v.some(function (x) { return x !== null; }); }
+  function hasNumbers(r) { return !!r.damaged || r.received != null || r.v.some(function (x) { return x !== null; }); }
 
   // Saves are queued so a new draft only ever gets one id.
   var queue = Promise.resolve(), saveTimer = null;
@@ -641,6 +654,9 @@ nav.tabs button[aria-current="page"] { color: var(--ink); border-color: var(--in
       el.value = el._last = current.v[i] === null ? "" : String(current.v[i]);
       el.disabled = locked; showMsg(el, "");
     });
+    var rc = $("received");
+    rc.value = rc._last = current.received == null ? "" : String(current.received);
+    rc.disabled = locked; showMsg(rc, ""); $("received-done").hidden = locked;
     $("f-date").disabled = locked; $("f-branch").disabled = locked;
     Array.prototype.forEach.call(document.querySelectorAll("button.next"), function (b) { b.hidden = locked; });
     var chip = $("status-chip");
@@ -663,6 +679,19 @@ nav.tabs button[aria-current="page"] { color: var(--ink); border-color: var(--in
       if (e.key === "Enter") { e.preventDefault(); goNext(i + 1); }
     });
   });
+  // Box 6: a separate hand count. Saved with the record but never added into a total.
+  $("received").addEventListener("input", function () {
+    clean($("received"));
+    current.received = $("received").value === "" ? null : parseInt($("received").value, 10);
+    $("flash").hidden = true; scheduleDraftSave();
+  });
+  function receivedDone() {
+    $("received").blur();
+    $("savebar").scrollIntoView({ block: "center", behavior: smooth() });
+  }
+  $("received").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); receivedDone(); } });
+  $("received-done").addEventListener("mousedown", function (e) { e.preventDefault(); });
+  $("received-done").addEventListener("click", receivedDone);
   $("ballot-form").addEventListener("submit", function (e) { e.preventDefault(); });
   // If the date is cleared (iPhone has a Clear button), put today's date back rather than leave it empty.
   function onDate() {
@@ -674,7 +703,10 @@ nav.tabs button[aria-current="page"] { color: var(--ink); border-color: var(--in
 
   function smooth() { return window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"; }
   function goNext(index) {
-    if (inputs[index]) {
+    if (index === inputs.length) {
+      $("received").focus();
+      $("received").scrollIntoView({ block: "center", behavior: smooth() });
+    } else if (inputs[index]) {
       inputs[index].focus();
       inputs[index].scrollIntoView({ block: "center", behavior: smooth() });
     } else {
@@ -693,7 +725,8 @@ nav.tabs button[aria-current="page"] { color: var(--ink); border-color: var(--in
     if (!hasNumbers(current)) { $("numbers-error").hidden = false; inputs[0].focus(); return; }
     var blanks = current.v.filter(function (x) { return x === null; }).length;
     $("confirm-text").innerHTML = esc(niceDate(current.date)) + " at <strong>" + esc(current.branch) + "</strong>. Total ballot paper: <strong>" +
-      fmt(total(current)) + "</strong>." + (blanks ? " Empty boxes will be saved as 0." : "") +
+      fmt(total(current)) + "</strong>. Ballots received: <strong>" + (current.received == null ? "not filled in" : fmt(current.received)) + "</strong>." +
+      (blanks ? " Empty boxes 1 to 4 will be saved as 0." : "") +
       " Once it's official it goes into the report and can't be changed.";
     $("confirm-dup").hidden = true;
     DB.all("records").then(function (all) {
@@ -814,7 +847,8 @@ nav.tabs button[aria-current="page"] { color: var(--ink); border-color: var(--in
     el.innerHTML =
       '<span class="when">' + esc(niceDate(r.date)) + "</span>" +
       '<div class="sum"><b>' + fmt(total(r)) + "</b><span>total</span></div>" +
-      '<span class="where">' + esc(r.branch || "No branch chosen") + (draft ? " · last changed " : " · saved ") + esc(niceTime(draft ? r.updatedAt : r.officialAt)) + "</span>" +
+      '<span class="where">' + esc(r.branch || "No branch chosen") + (draft ? " · last changed " : " · saved ") + esc(niceTime(draft ? r.updatedAt : r.officialAt)) +
+        (r.received != null ? " · received " + fmt(r.received) : "") + "</span>" +
       '<div class="actions">' +
         '<span class="chip ' + (draft ? "draft" : "official") + '">' + (draft ? PEN + "Draft" : LOCK + "Official #" + r.id) + "</span>" +
         (draft ? '<button type="button" class="small" data-open="' + r.id + '">Continue</button><button type="button" class="link" data-del="' + r.id + '">Delete draft</button>'
@@ -862,23 +896,31 @@ nav.tabs button[aria-current="page"] { color: var(--ink); border-color: var(--in
       var rows = all.filter(function (r) { return r.status === "official" && r.date >= start; })
         .sort(function (a, b) { return a.date === b.date ? a.officialAt - b.officialAt : (a.date < b.date ? -1 : 1); });
       var tot = [0, 0, 0, 0], totDamaged = 0;
-      rows.forEach(function (r) { r.v.forEach(function (x, i) { tot[i] += x || 0; }); totDamaged += r.damaged || 0; });
+      var totReceived = 0, anyReceived = false;
+      rows.forEach(function (r) {
+        r.v.forEach(function (x, i) { tot[i] += x || 0; });
+        totDamaged += r.damaged || 0;
+        if (r.received != null) { totReceived += r.received; anyReceived = true; }
+      });
+      // Received is a hand count: shown as typed, or a dash where it wasn't filled in (older records too).
+      var rCell = function (n) { return "<td>" + (n == null ? '<span class="muted" aria-label="not filled in">\u2014</span>' : fmt(n)) + "</td>"; };
       // The Damaged column only appears when a record in view still has damaged ballots from the old line.
       var showD = totDamaged > 0;
       Array.prototype.forEach.call(document.querySelectorAll(".col-damaged"), function (th) { th.hidden = !showD; });
       var dCell = function (n) { return showD ? "<td>" + fmt(n || 0) + "</td>" : ""; };
       var body = $("r-body");
-      body.innerHTML = rows.length ? "" : '<tr><td colspan="' + (showD ? 8 : 7) + '">No official records for these dates.</td></tr>';
+      body.innerHTML = rows.length ? "" : '<tr><td colspan="' + (showD ? 9 : 8) + '">No official records for these dates.</td></tr>';
       rows.forEach(function (r) {
         var tr = document.createElement("tr");
         tr.innerHTML = "<td>" + esc(niceDate(r.date)) + "</td><td>" + esc(r.branch) + "</td>" +
-          r.v.map(function (x) { return "<td>" + fmt(x || 0) + "</td>"; }).join("") + dCell(r.damaged) + '<td class="t">' + fmt(total(r)) + "</td>";
+          r.v.map(function (x) { return "<td>" + fmt(x || 0) + "</td>"; }).join("") + dCell(r.damaged) + '<td class="t">' + fmt(total(r)) + "</td>" + rCell(r.received);
         body.appendChild(tr);
       });
-      $("r-foot").innerHTML = '<td colspan="2">Total of official records</td>' + tot.map(function (x) { return "<td>" + fmt(x) + "</td>"; }).join("") + dCell(totDamaged) + '<td class="t">' + fmt(sum(tot) + totDamaged) + "</td>";
+      $("r-foot").innerHTML = '<td colspan="2">Total of official records</td>' + tot.map(function (x) { return "<td>" + fmt(x) + "</td>"; }).join("") + dCell(totDamaged) + '<td class="t">' + fmt(sum(tot) + totDamaged) + "</td>" + rCell(anyReceived ? totReceived : null);
       $("r-count").textContent = fmt(rows.length);
       $("r-count-label").textContent = rows.length === 1 ? "official record" : "official records";
       $("r-total").textContent = fmt(sum(tot) + totDamaged);
+      $("r-received").innerHTML = anyReceived ? fmt(totReceived) : '<span class="muted">\u2014</span>';
       var drafts = all.filter(function (r) { return r.status === "draft"; }).length;
       $("r-note").textContent = "Only official records are counted. " +
         (drafts ? drafts + (drafts === 1 ? " draft is" : " drafts are") + " left out until saved as official." : "There are no drafts waiting.");

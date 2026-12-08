@@ -11,6 +11,8 @@ Poll workers type whole numbers into lines 1 to 4:
 
 Line 5, shown in blue, adds them up as you type. It should equal the total number of ballot paper received at the Vote Center.
 
+Line 6, **Number of ballots received**, is a separate box for the hand count of ballot paper received. It is saved with the record and shown in the report, but it is not added into any total.
+
 ## Use it
 
 Open `index.html` in any web browser. There is nothing to install. It also works when hosted on GitHub Pages.
