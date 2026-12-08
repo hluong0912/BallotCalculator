@@ -308,7 +308,7 @@ nav.tabs button[aria-current="page"] { color: var(--ink); border-color: var(--in
     <span class="num" aria-hidden="true">6</span>
     <label for="received">Number of ballots received</label>
     <p class="help" id="received-help">Count the ballot paper received by hand and type it here. It is not added into any total.</p>
-    <div class="field"><span class="plus" aria-hidden="true">=</span>
+    <div class="field"><span class="plus" aria-hidden="true"></span>
       <input type="text" id="received" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" aria-describedby="received-help received-msg" placeholder="">
       <button type="button" class="next" id="received-done">Done <span aria-hidden="true">&#10003;</span></button>
     </div>
@@ -384,7 +384,7 @@ nav.tabs button[aria-current="page"] { color: var(--ink); border-color: var(--in
   <div class="tiles">
     <div class="tile"><b id="r-count">0</b><span id="r-count-label">official records</span></div>
     <div class="tile blue"><b id="r-total">0</b><span>total ballot paper</span></div>
-    <div class="tile"><b id="r-received">0</b><span>ballots received (counted)</span></div>
+    <div class="tile"><b id="r-received">0</b><span id="r-received-label">ballots received (counted)</span></div>
   </div>
   <div class="table-wrap">
     <table>
@@ -683,7 +683,7 @@ nav.tabs button[aria-current="page"] { color: var(--ink); border-color: var(--in
   $("received").addEventListener("input", function () {
     clean($("received"));
     current.received = $("received").value === "" ? null : parseInt($("received").value, 10);
-    $("flash").hidden = true; scheduleDraftSave();
+    $("numbers-error").hidden = true; $("flash").hidden = true; scheduleDraftSave();
   });
   function receivedDone() {
     $("received").blur();
@@ -714,7 +714,7 @@ nav.tabs button[aria-current="page"] { color: var(--ink); border-color: var(--in
       $("total-box").scrollIntoView({ block: "center", behavior: smooth() });
     }
   }
-  Array.prototype.forEach.call(document.querySelectorAll("button.next"), function (btn) {
+  Array.prototype.forEach.call(document.querySelectorAll("button.next[data-next]"), function (btn) {
     btn.addEventListener("mousedown", function (e) { e.preventDefault(); }); // keep the phone keypad open
     btn.addEventListener("click", function () { goNext(parseInt(btn.getAttribute("data-next"), 10)); });
   });
@@ -722,7 +722,9 @@ nav.tabs button[aria-current="page"] { color: var(--ink); border-color: var(--in
   // Save as official
   $("btn-save").addEventListener("click", function () {
     if (!current.branch) { $("branch-error").hidden = false; $("f-branch").focus(); return; }
-    if (!hasNumbers(current)) { $("numbers-error").hidden = false; inputs[0].focus(); return; }
+    // Box 6 is a separate hand count, so it alone isn't enough to make a count official.
+    var hasLines = !!current.damaged || current.v.some(function (x) { return x !== null; });
+    if (!hasLines) { $("numbers-error").hidden = false; inputs[0].focus(); return; }
     var blanks = current.v.filter(function (x) { return x === null; }).length;
     $("confirm-text").innerHTML = esc(niceDate(current.date)) + " at <strong>" + esc(current.branch) + "</strong>. Total ballot paper: <strong>" +
       fmt(total(current)) + "</strong>. Ballots received: <strong>" + (current.received == null ? "not filled in" : fmt(current.received)) + "</strong>." +
@@ -762,7 +764,8 @@ nav.tabs button[aria-current="page"] { color: var(--ink); border-color: var(--in
   var undoMode = "";
   function askUndo(mode) {
     undoMode = mode;
-    var what = "Record #" + current.id + " (" + niceDate(current.date) + ", " + current.branch + ", total " + fmt(total(current)) + ")";
+    var what = "Record #" + current.id + " (" + niceDate(current.date) + ", " + current.branch + ", total " + fmt(total(current)) +
+      (current.received != null ? ", received " + fmt(current.received) : "") + ")";
     if (mode === "draft") {
       $("undo-title").textContent = "Change this back to a draft?";
       $("undo-text").textContent = what + " will be taken out of the report and unlocked so the numbers can be fixed. Tap Save as official again when it's ready.";
@@ -921,6 +924,9 @@ nav.tabs button[aria-current="page"] { color: var(--ink); border-color: var(--in
       $("r-count-label").textContent = rows.length === 1 ? "official record" : "official records";
       $("r-total").textContent = fmt(sum(tot) + totDamaged);
       $("r-received").innerHTML = anyReceived ? fmt(totReceived) : '<span class="muted">\u2014</span>';
+      // Say when the hand-count total only covers some of the records, so it isn't compared against the wrong total.
+      var nRec = rows.filter(function (r) { return r.received != null; }).length;
+      $("r-received-label").textContent = "ballots received (counted)" + (anyReceived && nRec < rows.length ? ", from " + nRec + " of " + rows.length + " records" : "");
       var drafts = all.filter(function (r) { return r.status === "draft"; }).length;
       $("r-note").textContent = "Only official records are counted. " +
         (drafts ? drafts + (drafts === 1 ? " draft is" : " drafts are") + " left out until saved as official." : "There are no drafts waiting.");

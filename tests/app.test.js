@@ -198,6 +198,10 @@ test("box 6, ballots received, is saved but never added into a total", async (pa
   assert.strictEqual(await page.inputValue("#received"), "998");          // whole numbers only
   await page.keyboard.press("Enter");
   assert.notStrictEqual(await page.evaluate(() => document.activeElement.id), "received");
+  // The Done button moves on to the save button (it must not jump back up to the total).
+  await page.focus("#received"); await page.click("#received-done"); await page.waitForTimeout(800);
+  const box = await page.evaluate(() => { const r = document.getElementById("btn-save").getBoundingClientRect(); return [r.top, r.bottom, innerHeight]; });
+  assert.ok(box[0] >= 0 && box[1] <= box[2], "Save as official is on screen after Done: " + box);
   // Kept in the draft across a reload.
   await page.waitForTimeout(700);
   await page.reload(); await page.waitForTimeout(400);
@@ -208,6 +212,7 @@ test("box 6, ballots received, is saved but never added into a total", async (pa
   assert.match(await page.textContent("#confirm-text"), /Total ballot paper: 1,000\. Ballots received: 998\./);
   await page.click("#btn-yes"); await page.waitForTimeout(300);
   assert.ok(await page.isDisabled("#received"));
+  assert.ok(!(await page.isVisible("#received-done")));
   let disk = (await stored(page))[0];
   assert.deepStrictEqual([disk.status, disk.v, disk.received], ["official", [500, 10, 8, 482], 998]);
   await page.click('[data-go="records"]'); await page.waitForTimeout(250);
@@ -233,23 +238,35 @@ test("box 6, ballots received, is saved but never added into a total", async (pa
 });
 
 test("report mixes records with and without a received count", async (page) => {
+  const today = await page.evaluate(() => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); });
   await seed(page, [
     off(1, "2026-12-05", [500, 10, 8, 482]),                    // before box 6 existed
-    off(2, "2026-12-08", [500, 3, 10, 8, 479]),                 // from the Damaged-line version
-    off(3, "2026-12-09", [400, 0, 0, 100], { received: 495 }),  // new, with a hand count
-    off(4, "2026-12-09", [100, 0, 0, 0], { received: 0 }),      // a count of zero is still shown
+    off(2, "2026-12-07", [500, 3, 10, 8, 479]),                 // shaped like the Damaged-line version
+    off(3, today, [400, 0, 0, 100], { received: 495 }),        // new, with a hand count
+    off(4, today, [100, 0, 0, 0], { received: 0 }),              // a count of zero is still shown
   ], [EAST]);
   await page.reload(); await page.waitForTimeout(300);
   const rows = await reportRows(page);
   assert.deepStrictEqual(rows.map((r) => r[r.length - 1]), ["6 Received", "—", "—", "495", "0", "495"]);
   assert.deepStrictEqual(rows[5].slice(-2), ["2,600", "495"]);
   assert.strictEqual(await page.textContent("#r-received"), "495");
+  assert.strictEqual(await page.textContent("#r-received-label"), "ballots received (counted), from 2 of 4 records");
+  // Today shows only the two records that have a hand count: no "from N of M" note.
+  await page.click('[data-range="today"]'); await page.waitForTimeout(250);
+  assert.strictEqual(await page.textContent("#r-count"), "2");
+  assert.strictEqual(await page.textContent("#r-received-label"), "ballots received (counted)");
   // A draft that only has box 6 filled in still counts as started.
   await page.click('[data-go="count"]'); await page.click("#btn-new"); await page.waitForTimeout(300);
   await page.selectOption("#f-branch", "Eastside Library");
   await page.fill("#received", "12"); await page.waitForTimeout(700);
   const disk = (await stored(page)).find((r) => r.status === "draft");
   assert.deepStrictEqual([disk.v, disk.received], [[null, null, null, null], 12]);
+  // ...but box 6 alone can't be saved as official.
+  await page.click("#btn-save");
+  assert.ok(await page.isVisible("#numbers-error"));
+  assert.ok(!(await page.isVisible("#confirm")));
+  await page.fill("#in-person", "1");
+  assert.ok(!(await page.isVisible("#numbers-error")));
 });
 
 test("save as official, change back to draft, delete", async (page) => {
