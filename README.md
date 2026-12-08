@@ -1,6 +1,6 @@
 # Ballot Calculator
 
-A simple, large-print calculator for the **Register of Official Ballots for Early Voting at Branch Location** form.
+A simple, large-print calculator for the **Register of Official Ballot for Early Voting at Branch Location** form.
 
 Poll workers type whole numbers into lines 1 to 5:
 
