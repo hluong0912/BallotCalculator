@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Ballot Paper Register</title>
+<title>Register of Official Ballot</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="theme-color" content="#0b4fc4">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -72,6 +72,17 @@ h2 { font-family: var(--font-head); font-size: 1.5rem; margin: 0; }
 /* Date + branch */
 .meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); gap: 18px; }
 .meta label { display: block; font-weight: 700; font-size: 1.2rem; margin-bottom: 6px; }
+/* Date: iOS Safari gives native date inputs their own width, centered text and a
+   collapsed height, so draw it ourselves: plain box, left-aligned value, our own icon. */
+.date-wrap { position: relative; }
+input[type="date"] {
+  -webkit-appearance: none; appearance: none; display: block; position: relative;
+  min-width: 0; max-width: 100%; height: 60px; line-height: 1.3; text-align: left; padding-right: 52px;
+}
+input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
+input[type="date"]::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: auto; height: auto; opacity: 0; cursor: pointer; }
+.date-icon { position: absolute; right: 16px; top: 50%; width: 26px; height: 26px; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+input[type="date"]:disabled + .date-icon { display: none; }
 input[type="date"], select, .modal input {
   font: inherit; font-size: 1.3rem; width: 100%; min-height: 60px; padding: 8px 14px;
   color: var(--ink); background-color: var(--paper); border: 3px solid var(--muted); border-radius: 8px;
@@ -83,7 +94,7 @@ select {
 }
 input:disabled, select:disabled { border-style: dotted; background-color: var(--ground); color: var(--ink); opacity: 1; -webkit-text-fill-color: var(--ink); }
 
-/* Lines 1-4 */
+/* Lines 1-5 */
 form { display: grid; gap: 22px; margin: 0; }
 .line { display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: 4px 16px; align-items: start; padding-bottom: 22px; border-bottom: 1px solid var(--rule); }
 .num { grid-row: span 3; width: 3rem; height: 3rem; border-radius: 50%; background: var(--ink); color: var(--paper); display: grid; place-items: center; font-weight: 700; font-size: 1.4rem; margin-top: 2px; }
@@ -210,14 +221,17 @@ nav.tabs button[aria-current="page"] { color: var(--ink); border-color: var(--in
 <main class="sheet" id="screen-count">
   <div class="top">
     <p class="eyebrow">Early voting at branch location</p>
-    <h1>Register of Official Ballots</h1>
+    <h1>Register of Official Ballot</h1>
     <span class="chip draft" id="status-chip"></span>
   </div>
 
   <div class="meta">
     <div>
       <label for="f-date">Date</label>
-      <input type="date" id="f-date">
+      <div class="date-wrap">
+        <input type="date" id="f-date" required>
+        <svg class="date-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+      </div>
     </div>
     <div>
       <label for="f-branch">Branch location</label>
@@ -240,46 +254,55 @@ nav.tabs button[aria-current="page"] { color: var(--ink); border-color: var(--in
 
     <div class="line">
       <span class="num" aria-hidden="true">2</span>
+      <label for="damaged">Number of damaged ballots</label>
+      <div class="field"><span class="plus" aria-hidden="true">+</span>
+        <input type="text" id="damaged" inputmode="numeric" pattern="[0-9]*" enterkeyhint="next" aria-describedby="damaged-msg" placeholder="0">
+        <button type="button" class="next" data-next="2" aria-label="Go to box 3">Next <span aria-hidden="true">&#8595;</span></button>
+      </div>
+      <p class="msg" id="damaged-msg" role="status" hidden></p>
+    </div>
+
+    <div class="line">
+      <span class="num" aria-hidden="true">3</span>
       <label for="spoiled">Number of spoiled ballots (voided)</label>
       <div class="help" id="spoiled-help">Includes:
         <ul>
           <li>Voter returned ballot to remake choices</li>
-          <li>Ballot paper damaged in some way</li>
           <li>Extra signed or stamped ballot paper at end of election</li>
         </ul>
       </div>
       <div class="field"><span class="plus" aria-hidden="true">+</span>
         <input type="text" id="spoiled" inputmode="numeric" pattern="[0-9]*" enterkeyhint="next" aria-describedby="spoiled-help spoiled-msg" placeholder="0">
-        <button type="button" class="next" data-next="2" aria-label="Go to box 3">Next <span aria-hidden="true">&#8595;</span></button>
+        <button type="button" class="next" data-next="3" aria-label="Go to box 4">Next <span aria-hidden="true">&#8595;</span></button>
       </div>
       <p class="msg" id="spoiled-msg" role="status" hidden></p>
     </div>
 
     <div class="line">
-      <span class="num" aria-hidden="true">3</span>
+      <span class="num" aria-hidden="true">4</span>
       <label for="provisional">Number of provisional ballots voted</label>
       <p class="help" id="provisional-help">The number of voters on the <em>List of Provisional Voters</em>.</p>
       <div class="field"><span class="plus" aria-hidden="true">+</span>
         <input type="text" id="provisional" inputmode="numeric" pattern="[0-9]*" enterkeyhint="next" aria-describedby="provisional-help provisional-msg" placeholder="0">
-        <button type="button" class="next" data-next="3" aria-label="Go to box 4">Next <span aria-hidden="true">&#8595;</span></button>
+        <button type="button" class="next" data-next="4" aria-label="Go to box 5">Next <span aria-hidden="true">&#8595;</span></button>
       </div>
       <p class="msg" id="provisional-msg" role="status" hidden></p>
     </div>
 
     <div class="line">
-      <span class="num" aria-hidden="true">4</span>
+      <span class="num" aria-hidden="true">5</span>
       <label for="unused">Number of unused ballot paper</label>
       <p class="help" id="unused-help">Unsigned and unstamped.</p>
       <div class="field"><span class="plus" aria-hidden="true">+</span>
         <input type="text" id="unused" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" aria-describedby="unused-help unused-msg" placeholder="0">
-        <button type="button" class="next" data-next="4" aria-label="Go to the total">See total <span aria-hidden="true">&#8595;</span></button>
+        <button type="button" class="next" data-next="5" aria-label="Go to the total">See total <span aria-hidden="true">&#8595;</span></button>
       </div>
       <p class="msg" id="unused-msg" role="status" hidden></p>
     </div>
   </form>
 
   <section class="total" id="total-box" aria-labelledby="total-label">
-    <span class="num" aria-hidden="true">5</span>
+    <span class="num" aria-hidden="true">6</span>
     <span class="total-label" id="total-label">Equals total number of ballot paper</span>
     <output class="total-value" id="total" aria-live="polite">0</output>
     <p class="total-note">This number should equal the total number of ballot paper received at the Vote Center.</p>
@@ -288,7 +311,7 @@ nav.tabs button[aria-current="page"] { color: var(--ink); border-color: var(--in
   <div class="savebar" id="savebar">
     <p class="flash" id="flash" role="status" hidden></p>
     <p class="autosave" id="autosave"></p>
-    <p class="field-error" id="numbers-error" hidden>Please type the numbers in boxes 1 to 4 before saving.</p>
+    <p class="field-error" id="numbers-error" hidden>Please type the numbers in boxes 1 to 5 before saving.</p>
     <button type="button" class="primary" id="btn-save">Save as official</button>
     <div class="row"><button type="button" class="small" id="btn-new">Start a new count</button></div>
   </div>
@@ -322,7 +345,6 @@ nav.tabs button[aria-current="page"] { color: var(--ink); border-color: var(--in
     </div>
   </div>
 
-  <p class="footnote"><strong>Note:</strong> printed damaged ballots are included in the ePollBook number. They do not have their own line above.</p>
 </main>
 
 <!-- ============ RECORDS ============ -->
@@ -358,7 +380,7 @@ nav.tabs button[aria-current="page"] { color: var(--ink); border-color: var(--in
   </div>
   <div class="table-wrap">
     <table>
-      <thead><tr><th>Date</th><th>Branch</th><th>1 In person</th><th>2 Spoiled</th><th>3 Provisional</th><th>4 Unused</th><th>5 Total</th></tr></thead>
+      <thead><tr><th>Date</th><th>Branch</th><th>1 In person</th><th>2 Damaged</th><th>3 Spoiled</th><th>4 Provisional</th><th>5 Unused</th><th>6 Total</th></tr></thead>
       <tbody id="r-body"></tbody>
       <tfoot><tr id="r-foot"></tr></tfoot>
     </table>
@@ -465,7 +487,15 @@ nav.tabs button[aria-current="page"] { color: var(--ink); border-color: var(--in
       });
     }
     return {
-      all: function (store) { return run(store, "readonly", "getAll"); },
+      all: function (store) {
+        return run(store, "readonly", "getAll").then(function (list) {
+          // Records saved before the Damaged Ballots line had 4 numbers: add line 2 as 0 (official) or empty (draft).
+          if (store === "records") list.forEach(function (r) {
+            if (r.v && r.v.length === 4) r.v.splice(1, 0, r.status === "official" ? 0 : null);
+          });
+          return list;
+        });
+      },
       put: function (store, obj) {
         var o = copy(obj);
         if (store === "records" && o.id == null) delete o.id;
@@ -508,7 +538,7 @@ nav.tabs button[aria-current="page"] { color: var(--ink); border-color: var(--in
   function blankRecord() {
     var last = recall("lastBranch");
     var keep = branches.some(function (b) { return b.name === last; }) ? last : "";
-    return { id: null, date: todayISO(), branch: keep, v: [null, null, null, null], status: "draft", updatedAt: 0, officialAt: 0 };
+    return { id: null, date: todayISO(), branch: keep, v: [null, null, null, null, null], status: "draft", updatedAt: 0, officialAt: 0 };
   }
   function hasNumbers(r) { return r.v.some(function (x) { return x !== null; }); }
 
@@ -534,7 +564,7 @@ nav.tabs button[aria-current="page"] { color: var(--ink); border-color: var(--in
   }
 
   // ---------- Count screen ----------
-  var inputs = ["in-person", "spoiled", "provisional", "unused"].map($);
+  var inputs = ["in-person", "damaged", "spoiled", "provisional", "unused"].map($);
   var totalEl = $("total");
   var MAX_DIGITS = 9;
 
@@ -624,7 +654,13 @@ nav.tabs button[aria-current="page"] { color: var(--ink); border-color: var(--in
     });
   });
   $("ballot-form").addEventListener("submit", function (e) { e.preventDefault(); });
-  $("f-date").addEventListener("change", function () { current.date = $("f-date").value || todayISO(); scheduleDraftSave(); });
+  // If the date is cleared (iPhone has a Clear button), put today's date back rather than leave it empty.
+  function onDate() {
+    if (!$("f-date").value) $("f-date").value = current.date || todayISO();
+    current.date = $("f-date").value; scheduleDraftSave();
+  }
+  $("f-date").addEventListener("change", onDate);
+  $("f-date").addEventListener("blur", onDate);
 
   function smooth() { return window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"; }
   function goNext(index) {
@@ -815,9 +851,9 @@ nav.tabs button[aria-current="page"] { color: var(--ink); border-color: var(--in
       var start = range === "today" ? todayISO() : range === "week" ? daysAgoISO(6) : "";
       var rows = all.filter(function (r) { return r.status === "official" && r.date >= start; })
         .sort(function (a, b) { return a.date === b.date ? a.officialAt - b.officialAt : (a.date < b.date ? -1 : 1); });
-      var tot = [0, 0, 0, 0];
+      var tot = [0, 0, 0, 0, 0];
       var body = $("r-body");
-      body.innerHTML = rows.length ? "" : '<tr><td colspan="7">No official records for these dates.</td></tr>';
+      body.innerHTML = rows.length ? "" : '<tr><td colspan="8">No official records for these dates.</td></tr>';
       rows.forEach(function (r) {
         r.v.forEach(function (x, i) { tot[i] += x || 0; });
         var tr = document.createElement("tr");
